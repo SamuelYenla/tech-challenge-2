@@ -96,7 +96,52 @@ The GitOps branch will be introduced during the GitOps implementation phase.
 
 ## Deployment Instructions
 
-To be updated as implementation progresses.
+## Running the Application Locally
+
+### Prerequisites
+
+- Node.js 24
+- npm
+- Git
+
+### Installation
+
+```bash
+cd app
+npm ci
+```
+
+### Start the Application
+
+```bash
+npm start
+```
+
+Application URL: http://localhost:3000
+
+Health-check URL: http://localhost:3000/health
+
+### Application Testing
+
+```bash
+npm test
+```
+
+### Verify Endpoints
+
+```bash
+curl -i http://localhost:3000/
+curl -i http://localhost:3000/health
+```
+
+The application provides two endpoints:
+
+| Endpoint | Expected Response |
+|---|---|
+| GET / | Hello, World! |
+| GET /health | Healthy status in JSON format |
+
+The application listens on port 3000 by default and supports configuration through the PORT environment variable.
 
 ## Application URL
 
