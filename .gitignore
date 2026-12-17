@@ -1,0 +1,48 @@
+
+# macOS system files
+.DS_Store
+
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+coverage/
+
+# Application environment variables
+.env
+.env.*
+!.env.example
+
+# Terraform local files and state
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.json.example
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# AWS and Kubernetes credentials
+.aws/
+.kube/
+credentials
+kubeconfig
+kubeconfig.*
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+
+# Local editor configuration
+.vscode/
+.idea/
+
+# Temporary files and logs
+*.log
+*.tmp
+
