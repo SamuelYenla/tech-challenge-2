@@ -1,0 +1,38 @@
+
+# Git
+.git
+.gitignore
+
+# Dependencies
+**/node_modules
+**/coverage
+
+# Sensitive files
+**/.env
+**/.env.*
+**/.aws
+**/.kube
+**/*.pem
+**/*.key
+**/*.p12
+
+# Infrastructure
+terraform/
+helm/
+argocd/
+.github/
+Jenkinsfile
+
+# Documentation and testing
+docs/
+scripts/
+app/tests/
+README.md
+
+# Temporary and system files
+**/*.log
+**/.DS_Store
+**/.gitkeep
+.vscode/
+.idea/
+

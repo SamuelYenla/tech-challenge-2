@@ -153,6 +153,26 @@ Project infrastructure will be removed after successful testing, evidence collec
 
 ## Project Status
 
+## Docker Containerization
+
+The Hello World application is containerized using the official Node.js 24 Debian slim base image.
+
+The Dockerfile installs production dependencies using npm ci, configures port 3000 and executes the application as a non-root user.
+
+### Build the Image
+
+```bash
+docker buildx build --platform linux/amd64 --load -t tc2-hello-world:1.0.0 .
+```
+
+### Verify the Image
+
+```bash
+docker images tc2-hello-world
+docker image inspect tc2-hello-world:1.0.0 --format '{{.Os}}/{{.Architecture}}'
+```
+
+The image targets Linux AMD64 for compatibility with the Amazon EKS t3.small worker nodes.
 In progress.
 
 ## Author
