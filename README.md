@@ -227,6 +227,49 @@ docker rm tc2-hello-world-container
 
 The local container is removed after testing. The Docker image is retained for future publication to Amazon ECR.
 
+
+
+## Terraform Configuration
+
+Terraform manages the AWS infrastructure for Tech Challenge 2.
+
+The Terraform configuration is divided into two independent working directories:
+
+- terraform/bootstrap/ — Provisions the S3 state bucket with encryption, versioning and public access protection.
+- terraform/ — Manages the main AWS infrastructure using the S3 remote backend and native state locking.
+
+### Authentication
+
+AWS authentication uses temporary browser-based credentials through the tc2-dev profile. The tc2-terraform profile uses the AWS CLI credential process to provide compatible authentication for Terraform.
+
+### Initialize the Backend
+
+```bash
+export AWS_PROFILE=tc2-terraform
+
+cd terraform
+
+export STATE_BUCKET=$(terraform -chdir=bootstrap output -raw state_bucket_name)
+
+terraform init -backend-config="bucket=$STATE_BUCKET"
+```
+
+### Terraform Workflow
+
+```bash
+terraform fmt
+terraform validate
+terraform plan
+terraform apply
+```
+
+Execution plans must be reviewed before applying changes.
+
+### Infrastructure Cleanup
+
+The main infrastructure must be destroyed before removing the Terraform state bucket. Local bootstrap state and remote state must be preserved until infrastructure cleanup has been verified.
+
+
 ## Author
 
 Samuel
