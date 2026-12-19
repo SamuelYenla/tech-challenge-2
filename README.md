@@ -175,6 +175,58 @@ docker image inspect tc2-hello-world:1.0.0 --format '{{.Os}}/{{.Architecture}}'
 The image targets Linux AMD64 for compatibility with the Amazon EKS t3.small worker nodes.
 In progress.
 
+
+## Running and Testing the Docker Container
+
+The application image was built for Linux AMD64 compatibility with the planned Amazon EKS worker nodes.
+
+### Run the Container
+
+```bash
+docker run -d \
+  --name tc2-hello-world-container \
+  --platform linux/amd64 \
+  -p 127.0.0.1:8080:3000 \
+  tc2-hello-world:1.0.0
+```
+
+### Application Endpoints
+
+- Application: http://localhost:8080/
+- Health check: http://localhost:8080/health
+
+### Verify Application Functionality
+
+```bash
+docker ps
+curl -i http://localhost:8080/
+curl -i http://localhost:8080/health
+docker logs tc2-hello-world-container
+```
+
+### Container Resource Utilization
+
+```bash
+docker stats --no-stream tc2-hello-world-container
+```
+
+### Container Lifecycle Management
+
+```bash
+docker stop tc2-hello-world-container
+docker start tc2-hello-world-container
+docker restart tc2-hello-world-container
+```
+
+### Local Container Cleanup
+
+```bash
+docker stop tc2-hello-world-container
+docker rm tc2-hello-world-container
+```
+
+The local container is removed after testing. The Docker image is retained for future publication to Amazon ECR.
+
 ## Author
 
 Samuel
