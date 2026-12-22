@@ -41,3 +41,43 @@ output "jenkins_security_group_id" {
   description = "Security group ID for Jenkins"
   value       = aws_security_group.jenkins.id
 }
+
+output "eks_cluster_role_arn" {
+  description = "IAM role ARN for EKS control plane"
+  value       = aws_iam_role.service["control_plane"].arn
+}
+
+output "eks_node_role_arn" {
+  description = "IAM role ARN for EKS worker nodes"
+  value       = aws_iam_role.service["nodes"].arn
+}
+
+output "jenkins_role_arn" {
+  description = "Jenkins IAM role ARN"
+  value       = aws_iam_role.service["jenkins"].arn
+}
+
+output "jenkins_instance_profile_name" {
+  description = "Jenkins EC2 instance profile"
+  value       = aws_iam_instance_profile.jenkins.name
+}
+
+output "vpc_cni_role_arn" {
+  description = "IAM role for VPC CNI"
+  value       = aws_iam_role.pod["vpc_cni"].arn
+}
+
+output "load_balancer_role_arn" {
+  description = "IAM role for AWS Load Balancer Controller"
+  value       = aws_iam_role.pod["load_balancer"].arn
+}
+
+output "cluster_autoscaler_role_arn" {
+  description = "IAM role for Cluster Autoscaler"
+  value       = aws_iam_role.pod["autoscaler"].arn
+}
+
+output "github_actions_role_arn" {
+  description = "IAM role for GitHub Actions OIDC"
+  value       = aws_iam_role.github_actions.arn
+}

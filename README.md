@@ -302,6 +302,36 @@ The networking configuration is validated and reviewed using Terraform plan befo
 
 Infrastructure provisioning is deferred until the full application infrastructure configuration is ready.
 
+## AWS IAM and Security
+
+Terraform defines separate IAM roles for:
+
+- EKS control plane
+- EKS worker nodes
+- VPC CNI
+- AWS Load Balancer Controller
+- Cluster Autoscaler
+- Jenkins
+- GitHub Actions
+
+EKS Pod Identity provides dedicated permissions to
+Kubernetes controllers.
+
+Jenkins uses an EC2 instance profile for AWS authentication.
+
+GitHub Actions uses OIDC federation restricted to the
+gitops branch, eliminating long-lived AWS access keys.
+
+CI pipeline image publishing permissions are scoped
+to the project ECR repository.
+
+Cluster Autoscaler modification permissions are
+restricted to the project's tagged Auto Scaling groups.
+
+Kubernetes access entries and Pod Identity associations
+will be configured during EKS provisioning.
+
+
 ## Author
 
 Samuel
