@@ -270,6 +270,38 @@ Execution plans must be reviewed before applying changes.
 The main infrastructure must be destroyed before removing the Terraform state bucket. Local bootstrap state and remote state must be preserved until infrastructure cleanup has been verified.
 
 
+## AWS Networking Architecture
+
+The networking infrastructure is defined using Terraform and follows a multi-Availability Zone design in the AWS us-east-1 region.
+
+### Network Components
+
+- Custom VPC with a CIDR block of 10.0.0.0/16.
+- Two public subnets across two Availability Zones.
+- Two private subnets across two Availability Zones.
+- Internet Gateway for public internet connectivity.
+- Single NAT Gateway with an Elastic IP for private outbound connectivity.
+- Separate public and private route tables.
+- Security groups for the Application Load Balancer and Jenkins server.
+- Kubernetes subnet discovery tags.
+- Terraform outputs for integration with supporting infrastructure.
+
+### Design Decisions
+
+EKS worker nodes will operate in private subnets to reduce direct internet exposure. The Application Load Balancer will use public subnets to provide access to the application.
+
+A single NAT Gateway was selected to reduce development costs, with the acknowledged trade-off of reduced outbound connectivity resilience.
+
+The networking configuration is validated and reviewed using Terraform plan before infrastructure provisioning.
+
+### Verification
+
+- terraform fmt
+- terraform validate
+- terraform plan
+
+Infrastructure provisioning is deferred until the full application infrastructure configuration is ready.
+
 ## Author
 
 Samuel
