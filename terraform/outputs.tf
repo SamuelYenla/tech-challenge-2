@@ -96,3 +96,38 @@ output "ecr_repository_name" {
   description = "Name of the application ECR repository"
   value       = aws_ecr_repository.app.name
 }
+
+output "eks_cluster_name" {
+  description = "Name of the EKS cluster"
+  value       = aws_eks_cluster.main.name
+}
+
+output "eks_cluster_endpoint" {
+  description = "Kubernetes API endpoint"
+  value       = aws_eks_cluster.main.endpoint
+}
+
+output "eks_cluster_version" {
+  description = "Kubernetes version"
+  value       = aws_eks_cluster.main.version
+}
+
+output "eks_node_group_name" {
+  description = "EKS managed node group name"
+  value       = aws_eks_node_group.main.node_group_name
+}
+
+output "eks_cluster_security_group_id" {
+  description = "EKS cluster security group"
+  value       = aws_eks_cluster.main.vpc_config[0].cluster_security_group_id
+}
+
+output "eks_node_autoscaling_group_name" {
+  description = "EC2 Auto Scaling group managed by EKS"
+  value       = aws_eks_node_group.main.resources[0].autoscaling_groups[0].name
+}
+
+output "application_namespace" {
+  description = "Namespace for Jenkins application deployment"
+  value       = var.app_namespace
+}

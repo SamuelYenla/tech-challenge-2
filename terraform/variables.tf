@@ -46,3 +46,35 @@ variable "manage_ecr_registry_scanning" {
   type        = bool
   default     = true
 }
+
+variable "eks_version" {
+  description = "Kubernetes version for the EKS cluster"
+  type        = string
+  default     = "1.35"
+}
+
+variable "eks_admin_cidr" {
+  description = "Authorized public IPv4 address for EKS API access"
+  type        = string
+
+  validation {
+    condition = (
+      can(cidrnetmask(var.eks_admin_cidr)) &&
+      endswith(var.eks_admin_cidr, "/32")
+    )
+
+    error_message = "Provide a valid IPv4 CIDR with a /32 prefix."
+  }
+}
+
+variable "node_instance_type" {
+  description = "EC2 instance type for EKS worker nodes"
+  type        = string
+  default     = "t3.small"
+}
+
+variable "app_namespace" {
+  description = "Kubernetes namespace for Jenkins application deployment"
+  type        = string
+  default     = "tc2-app"
+}

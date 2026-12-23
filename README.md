@@ -354,6 +354,53 @@ assigned IAM role.
 The repository supports automated cleanup during
 Terraform destruction for this development environment.
 
+
+## Amazon Elastic Kubernetes Service (EKS)
+
+Terraform defines an Amazon EKS cluster deployed
+across two private subnets in separate Availability Zones.
+
+### Cluster Configuration
+
+- Cluster name: tc2-dev-eks
+- Kubernetes version: 1.35
+- Private and restricted public API endpoints
+- EKS API-based authentication
+- Standard Kubernetes version support
+- CloudWatch control plane logging
+- Seven-day log retention
+
+### Managed Node Group
+
+- Instance type: t3.small
+- Operating system: Amazon Linux 2023
+- Minimum nodes: 1
+- Desired nodes: 1
+- Maximum nodes: 4
+- Encrypted 20 GiB gp3 storage
+- IMDSv2 enforcement
+
+### Kubernetes Add-ons
+
+- Amazon VPC CNI
+- CoreDNS
+- kube-proxy
+- EKS Pod Identity Agent
+- Metrics Server
+
+### Security
+
+Jenkins receives namespace-scoped Kubernetes
+deployment permissions through EKS access entries.
+
+Dedicated Pod Identity associations provide AWS
+permissions to the required Kubernetes controllers.
+
+The administrative public API CIDR is supplied
+through the TF_VAR_eks_admin_cidr environment variable.
+
+Cluster Autoscaler and HPA will be configured
+during subsequent deployment steps.
 ## Author
 
 Samuel
