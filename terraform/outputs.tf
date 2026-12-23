@@ -81,3 +81,18 @@ output "github_actions_role_arn" {
   description = "IAM role for GitHub Actions OIDC"
   value       = aws_iam_role.github_actions.arn
 }
+
+output "ecr_repository_url" {
+  description = "URL of the application ECR repository"
+  value       = aws_ecr_repository.app.repository_url
+}
+
+output "ecr_repository_arn" {
+  description = "ARN of the application ECR repository"
+  value       = aws_ecr_repository.app.arn
+}
+
+output "ecr_repository_name" {
+  description = "Name of the application ECR repository"
+  value       = aws_ecr_repository.app.name
+}

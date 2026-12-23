@@ -40,3 +40,9 @@ variable "create_github_oidc_provider" {
   type        = bool
   default     = false
 }
+
+variable "manage_ecr_registry_scanning" {
+  description = "Manage ECR registry scanning configuration"
+  type        = bool
+  default     = true
+}

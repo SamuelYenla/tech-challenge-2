@@ -331,6 +331,28 @@ restricted to the project's tagged Auto Scaling groups.
 Kubernetes access entries and Pod Identity associations
 will be configured during EKS provisioning.
 
+## Amazon Elastic Container Registry (ECR)
+
+Terraform defines a private ECR repository named
+tc2-hello-world for storing application container images.
+
+### Repository Configuration
+
+- AES-256 encryption at rest.
+- Immutable image tags.
+- Basic vulnerability scanning on image push.
+- Lifecycle policy retaining the latest 20 images.
+- Untagged images expire after seven days.
+- Repository URL and ARN exposed through Terraform outputs.
+
+Jenkins and GitHub Actions publish uniquely tagged
+container images to ECR.
+
+EKS worker nodes pull application images using their
+assigned IAM role.
+
+The repository supports automated cleanup during
+Terraform destruction for this development environment.
 
 ## Author
 
