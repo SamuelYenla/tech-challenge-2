@@ -401,6 +401,31 @@ through the TF_VAR_eks_admin_cidr environment variable.
 
 Cluster Autoscaler and HPA will be configured
 during subsequent deployment steps.
+
+## Infrastructure Provisioning
+
+The AWS infrastructure was provisioned using Terraform
+with an S3 remote state backend and state locking.
+
+### Deployment Commands
+
+terraform init
+terraform fmt
+terraform validate
+terraform plan -out=tc2-infra.tfplan
+terraform apply tc2-infra.tfplan
+
+### Infrastructure Verification
+
+- VPC and four subnets available.
+- NAT Gateway operational.
+- Amazon EKS control plane active.
+- Managed t3.small worker node ready.
+- Kubernetes add-ons operational.
+- Amazon ECR repository configured.
+- Kubernetes API connectivity verified using kubectl.
+- Terraform outputs recorded securely.
+
 ## Author
 
 Samuel
