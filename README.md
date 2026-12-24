@@ -426,6 +426,34 @@ terraform apply tc2-infra.tfplan
 - Kubernetes API connectivity verified using kubectl.
 - Terraform outputs recorded securely.
 
+## Step 14 - Connect to the Amazon EKS Cluster
+
+Configured local Kubernetes access using AWS CLI,
+kubeconfig and kubectl.
+
+### Implementation
+
+- Configured kubeconfig using the tc2-terraform AWS profile.
+- Verified the active Kubernetes context.
+- Established connectivity to the EKS control plane.
+- Verified worker node readiness.
+- Verified Kubernetes system pods and resource metrics.
+
+### Troubleshooting
+
+Encountered an EKS API connection timeout after
+the local public IP address changed.
+
+Resolved the issue by updating the authorized
+public access CIDR through Terraform.
+
+Terraform result:
+0 resources added, 1 changed, 0 destroyed.
+
+Maintained restricted API access without exposing
+the Kubernetes API to the entire internet.
+
+
 ## Author
 
 Samuel
