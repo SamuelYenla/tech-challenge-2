@@ -454,6 +454,30 @@ Maintained restricted API access without exposing
 the Kubernetes API to the entire internet.
 
 
+## Step 15 - Push Docker Image to Amazon ECR
+
+Published the containerized Hello World application
+to a private Amazon ECR repository.
+
+### Configuration
+
+- Repository: tc2-hello-world
+- Image tag: 1.0.0
+- Architecture: linux/amd64
+- Region: us-east-1
+- Tag immutability: Enabled
+- Image scanning: Enabled
+
+### Implementation
+
+1. Verified the local Docker image and architecture.
+2. Retrieved the ECR repository URL from Terraform.
+3. Authenticated Docker using AWS CLI.
+4. Tagged and pushed the image to Amazon ECR.
+5. Verified the uploaded image, digest and architecture.
+6. Validated that the image could be pulled from ECR.
+
+The image is available for deployment to Amazon EKS.
 ## Author
 
 Samuel
