@@ -496,6 +496,42 @@ deployment lifecycle.
 
 Explored existing cluster resources using kubectl.
 
+
+## Step 17 - Kubernetes Application Deployment
+
+Deployed the containerized Node.js Hello World
+application to Amazon EKS using Kubernetes manifests.
+
+### Configuration
+
+- Cluster: tc2-dev-eks
+- Namespace: tc2-app
+- Deployment: tc2-hello-world
+- Replicas: 1
+- Image tag: 1.0.0
+- Service type: ClusterIP
+- Service port: 80
+- Container port: 3000
+
+### Resource Management
+
+- CPU request: 100m
+- CPU limit: 250m
+- Memory request: 128Mi
+- Memory limit: 256Mi
+
+### Implementation
+
+- Created Namespace, Deployment and Service manifests.
+- Injected the ECR image URL from Terraform outputs
+  using kubectl set image --local.
+- Configured readiness and liveness probes.
+- Enforced non-root container execution.
+- Verified Deployment, ReplicaSet and Pod readiness.
+- Tested application connectivity using port forwarding
+  and internal Service networking.
+- Verified CPU and memory utilization.
+
 ## Author
 
 Samuel

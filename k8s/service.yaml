@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: tc2-hello-world
+  namespace: tc2-app
+  labels:
+    app.kubernetes.io/name: tc2-hello-world
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app.kubernetes.io/name: tc2-hello-world
+
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80
+      targetPort: http
