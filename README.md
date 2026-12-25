@@ -532,6 +532,38 @@ application to Amazon EKS using Kubernetes manifests.
   and internal Service networking.
 - Verified CPU and memory utilization.
 
+
+## Step 18 - Helm Application Packaging
+
+Converted the Kubernetes manifests into a reusable
+Helm chart for application deployment.
+
+### Chart Configuration
+
+- Chart: tc2-hello-world
+- Chart version: 0.1.0
+- Application version: 1.0.0
+- Release: tc2-hello-world
+- Namespace: tc2-app
+
+### Implementation
+
+- Created Chart.yaml and values.yaml.
+- Converted Deployment and Service manifests
+  into configurable Helm templates.
+- Validated the chart using helm lint and helm template.
+- Migrated existing Kubernetes resources to Helm
+  using ownership labels and annotations.
+- Preserved the existing Deployment and Service.
+- Tested upgrading from one replica to two replicas.
+- Successfully rolled back to the original configuration.
+- Verified application connectivity after rollback.
+- Packaged the chart using helm package.
+
+Helm will serve as the application deployment
+mechanism for Jenkins and the templating mechanism
+for Argo CD.
+
 ## Author
 
 Samuel
