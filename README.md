@@ -478,6 +478,24 @@ to a private Amazon ECR repository.
 6. Validated that the image could be pulled from ECR.
 
 The image is available for deployment to Amazon EKS.
+
+
+## Step 16 - Kubernetes Architecture
+
+Reviewed the Kubernetes architecture and application
+deployment lifecycle.
+
+### Key Concepts
+
+- AWS-managed Kubernetes control plane
+- API Server, Scheduler, Controller Manager and etcd
+- EC2 worker nodes, Kubelet and containerd
+- Deployments, ReplicaSets, Pods and Services
+- Kubernetes namespaces and reconciliation
+- Horizontal Pod Autoscaling and Cluster Autoscaling
+
+Explored existing cluster resources using kubectl.
+
 ## Author
 
 Samuel
