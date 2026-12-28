@@ -564,6 +564,36 @@ Helm will serve as the application deployment
 mechanism for Jenkins and the templating mechanism
 for Argo CD.
 
+## Step 19 - AWS Load Balancer Controller and ALB
+
+Exposed the Kubernetes application to the internet
+using an AWS Application Load Balancer.
+
+### Configuration
+
+- AWS Load Balancer Controller: v2.14.1
+- Controller Helm chart: 1.14.1
+- Application Helm chart: 0.2.0
+- Authentication: EKS Pod Identity
+- Ingress class: alb
+- ALB scheme: Internet-facing
+- Target type: IP
+- Listener: HTTP 80
+- Application port: 3000
+- Health check: /health
+
+### Implementation
+
+- Installed AWS Load Balancer Controller using Helm.
+- Reused Terraform-managed IAM permissions.
+- Integrated Ingress into the application Helm chart.
+- Configured public subnets and security groups.
+- Verified ALB provisioning and target health.
+- Tested public application and health endpoints.
+
+### Application URL
+
+http://k8s-tc2app-tc2hello-5676e1b4d0-822855372.us-east-1.elb.amazonaws.com
 ## Author
 
 Samuel

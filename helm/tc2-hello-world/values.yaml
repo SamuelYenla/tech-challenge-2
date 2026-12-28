@@ -51,3 +51,11 @@ securityContext:
   seccompProfile:
     type: RuntimeDefault
 
+ingress:
+  enabled: false
+  className: alb
+  scheme: internet-facing
+  targetType: ip
+  securityGroupId: ""
+  subnets: []
+  healthCheckPath: /health
