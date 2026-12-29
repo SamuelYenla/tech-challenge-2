@@ -632,6 +632,25 @@ replicas independently of Helm.
 Verified HPA configuration, resource metrics, application
 readiness and continued public access through the ALB.
 
+## Step 22 - Cluster Autoscaler
+
+Installed Cluster Autoscaler using Helm with a compatible
+Kubernetes 1.35 autoscaler image.
+
+Configuration:
+- Minimum worker nodes: 1
+- Maximum worker nodes: 4
+- Instance type: t3.small
+- AWS Auto Scaling Group auto-discovery
+- IAM permissions through EKS Pod Identity
+- Dedicated Kubernetes service account and RBAC
+- Terraform ignores dynamic desired capacity changes
+
+Cluster Autoscaler responds to unschedulable Pods and
+adjusts worker capacity within the configured limits.
+
+Verified controller readiness, ASG discovery, IAM
+integration and autoscaler status.
 
 ## Author
 
