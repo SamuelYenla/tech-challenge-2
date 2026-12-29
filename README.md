@@ -594,6 +594,27 @@ using an AWS Application Load Balancer.
 ### Application URL
 
 http://k8s-tc2app-tc2hello-5676e1b4d0-822855372.us-east-1.elb.amazonaws.com
+
+
+
+## Step 20 - Kubernetes Metrics Server
+
+Metrics Server was provisioned as an Amazon EKS managed
+add-on through Terraform.
+
+Verified:
+- Metrics Server add-on status is ACTIVE.
+- Metrics Server Kubernetes deployment is available.
+- Kubernetes Metrics API is operational.
+- Worker node CPU and memory metrics are available.
+- Application Pod CPU and memory metrics are available.
+- Resource metrics are ready for Horizontal Pod Autoscaling.
+
+Metrics Server remains managed through Infrastructure as Code.
+
+
+
+
 ## Author
 
 Samuel
