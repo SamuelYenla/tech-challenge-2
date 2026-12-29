@@ -712,6 +712,33 @@ Provisioned a dedicated Jenkins EC2 server using Terraform.
 
 Status: Completed
 
+
+## Step 25 - Jenkins GitHub and AWS Integration
+
+Integrated Jenkins with the private GitHub repository
+and AWS services.
+
+### Authentication and Authorization
+- GitHub fine-grained read-only access token
+- Jenkins credential store
+- EC2 IAM instance profile
+- Temporary Amazon ECR authentication
+- EKS access entry
+- Namespace-scoped Kubernetes authorization
+
+### Connectivity Testing
+Created a Jenkins diagnostic pipeline to verify:
+- Private GitHub repository checkout
+- CI/CD tooling availability
+- AWS IAM identity
+- Amazon ECR authentication
+- EKS and Helm connectivity
+- Restricted Kubernetes permissions
+
+Connectivity pipeline completed successfully.
+
+Status: Completed
+
 ## Author
 
 Samuel
