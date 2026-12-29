@@ -1,29 +1,39 @@
+# Stage 1: Install production dependencies
+FROM node:24-trixie-slim AS builder
 
-# Base image
-FROM node:24-bookworm-slim
-
-# Working directory inside the image
 WORKDIR /app
 
-# Application environment
+COPY app/package.json app/package-lock.json ./
+
+RUN npm ci --omit=dev
+
+
+# Stage 2: Application runtime
+FROM node:24-trixie-slim AS runtime
+
+WORKDIR /app
+
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Copy dependency configuration
-COPY app/package.json app/package-lock.json ./
+# Remove unnecessary package management tools
+RUN rm -rf /usr/local/lib/node_modules/npm \
+    /usr/local/bin/npm \
+    /usr/local/bin/npx \
+    /opt/yarn-v* \
+    /usr/local/bin/yarn \
+    /usr/local/bin/yarnpkg
 
-# Install production dependencies
-RUN npm ci --omit=dev && npm cache clean --force
+# Copy production dependencies
+COPY --from=builder --chown=node:node \
+    /app/node_modules ./node_modules
 
-# Copy application source code
-COPY app/server.js ./
+# Copy application files
+COPY --chown=node:node app/package.json app/server.js ./
 
 # Run as a non-root user
 USER node
 
-# Application port
 EXPOSE 3000
 
-# Start application
 CMD ["node", "server.js"]
-

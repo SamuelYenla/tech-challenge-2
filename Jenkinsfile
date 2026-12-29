@@ -148,9 +148,16 @@ echo "Built container passed application tests"
         }
 
         stage('Image Scan') {
-            when {
-                expression { params.SCAN_IMAGE }
-            }
+    steps {
+        sh '''
+            trivy image \
+              --scanners vuln \
+              --severity HIGH,CRITICAL \
+              --exit-code 1 \
+              "$IMAGE_URI"
+        '''
+    }
+}
 
             steps {
                 sh '''#!/bin/bash
