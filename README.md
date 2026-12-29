@@ -652,6 +652,30 @@ adjusts worker capacity within the configured limits.
 Verified controller readiness, ASG discovery, IAM
 integration and autoscaler status.
 
+
+## Step 23 - Autoscaling and Load Testing
+
+Successfully verified Horizontal Pod Autoscaler and
+Cluster Autoscaler through controlled resource stress
+and replica-capacity testing.
+
+Results:
+- CPU-based scaling: 1 to 3 replicas.
+- Memory-based scaling: 1 to 2 replicas.
+- Worker node scaling: 1 to 4 nodes.
+- Maximum requested replicas: 12.
+- Maximum running replicas: 11.
+- Maximum application Pods per node: 3.
+- One Pending Pod due to insufficient CPU resources
+  and maximum node group capacity.
+- Public ALB availability verified with HTTP 200.
+- Automatic scale-down restored 1 Pod and 1 worker.
+
+Documented the difference between theoretical and
+observed scheduling capacity due to system overhead.
+
+
+
 ## Author
 
 Samuel
