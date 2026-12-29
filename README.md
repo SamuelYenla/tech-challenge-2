@@ -612,7 +612,25 @@ Verified:
 
 Metrics Server remains managed through Infrastructure as Code.
 
+## Step 21 - Horizontal Pod Autoscaler
 
+Configured resource-based application autoscaling using
+the Kubernetes autoscaling/v2 API through Helm.
+
+Scaling configuration:
+- Minimum replicas: 1
+- Maximum replicas: 12
+- CPU utilization target: 50%
+- Memory utilization target: 50%
+- CPU request: 510m per application Pod
+- Maximum three application Pods per t3.small worker
+- Theoretical maximum capacity: 4 workers x 3 Pods
+
+Updated the Deployment template to allow HPA to manage
+replicas independently of Helm.
+
+Verified HPA configuration, resource metrics, application
+readiness and continued public access through the ALB.
 
 
 ## Author
