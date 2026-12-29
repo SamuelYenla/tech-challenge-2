@@ -739,6 +739,39 @@ Connectivity pipeline completed successfully.
 
 Status: Completed
 
+
+## Step 26 - Jenkins CI/CD Pipeline
+
+Implemented a declarative Jenkins pipeline as code
+using a version-controlled Jenkinsfile.
+
+### Pipeline Stages
+- GitHub checkout
+- Application and Helm chart testing
+- Docker image build
+- Container functionality testing
+- Optional vulnerability scanning
+- Amazon ECR image publication
+- Helm application deployment
+- Kubernetes rollout verification
+- Public application smoke testing
+
+### Security and Reliability
+- EC2 IAM role authentication
+- Unique immutable image tags
+- Namespace-scoped Kubernetes authorization
+- Concurrent build prevention
+- Helm upgrade failure rollback
+- Existing Ingress and HPA configuration preserved
+- Temporary credential cleanup
+
+### Verification
+- Jenkins pipeline completed successfully
+- Container image published to Amazon ECR
+- Kubernetes Deployment updated to new image
+- Application and health endpoints returned HTTP 200
+
+Status: Completed
 ## Author
 
 Samuel
