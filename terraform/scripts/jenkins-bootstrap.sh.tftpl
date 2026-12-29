@@ -1,0 +1,117 @@
+#!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+# System dependencies and Java
+apt-get update
+apt-get install -y \
+  ca-certificates \
+  curl \
+  wget \
+  unzip \
+  git \
+  jq \
+  fontconfig \
+  openjdk-21-jre
+
+# Ensure SSM Agent is available
+if ! snap list amazon-ssm-agent >/dev/null 2>&1; then
+  snap install amazon-ssm-agent --classic
+fi
+
+snap start --enable amazon-ssm-agent
+
+# Install Docker Engine
+install -m 0755 -d /etc/apt/keyrings
+
+curl -fsSL \
+  https://download.docker.com/linux/ubuntu/gpg \
+  -o /etc/apt/keyrings/docker.asc
+
+chmod a+r /etc/apt/keyrings/docker.asc
+
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" \
+  > /etc/apt/sources.list.d/docker.list
+
+apt-get update
+
+apt-get install -y \
+  docker-ce \
+  docker-ce-cli \
+  containerd.io \
+  docker-buildx-plugin \
+  docker-compose-plugin
+
+systemctl enable --now docker
+
+# Temporary installation directory
+WORKDIR=$(mktemp -d)
+cd "$WORKDIR"
+
+# Install AWS CLI v2
+curl -fsSL \
+  https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip \
+  -o awscliv2.zip
+
+unzip -q awscliv2.zip
+./aws/install
+
+# Install kubectl compatible with EKS 1.35
+KUBECTL_VERSION=$(curl -fsSL \
+  https://dl.k8s.io/release/stable-1.35.txt)
+
+curl -fsSLO \
+  "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+
+curl -fsSLO \
+  "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl.sha256"
+
+echo "$(cat kubectl.sha256)  kubectl" | sha256sum --check
+
+install -m 0755 kubectl /usr/local/bin/kubectl
+
+# Install the same Helm version as the administrator
+HELM_VERSION='${helm_version}'
+HELM_ARCHIVE="helm-$HELM_VERSION-linux-amd64.tar.gz"
+
+curl -fsSLO "https://get.helm.sh/$HELM_ARCHIVE"
+curl -fsSLO "https://get.helm.sh/$HELM_ARCHIVE.sha256"
+
+echo "$(cat "$HELM_ARCHIVE.sha256")  $HELM_ARCHIVE" \
+  | sha256sum --check
+
+tar -xzf "$HELM_ARCHIVE"
+
+install -m 0755 linux-amd64/helm /usr/local/bin/helm
+
+cd /
+rm -rf "$WORKDIR"
+
+# Install Jenkins LTS
+wget -qO /etc/apt/keyrings/jenkins-keyring.asc \
+  https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+
+echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
+  > /etc/apt/sources.list.d/jenkins.list
+
+apt-get update
+apt-get install -y jenkins
+
+# Allow Jenkins to execute Docker commands
+usermod -aG docker jenkins
+
+# Restrict Jenkins to localhost
+mkdir -p /etc/systemd/system/jenkins.service.d
+
+cat > /etc/systemd/system/jenkins.service.d/override.conf <<'EOF'
+[Service]
+Environment="JENKINS_LISTEN_ADDRESS=127.0.0.1"
+Environment="JENKINS_PORT=8080"
+EOF
+
+systemctl daemon-reload
+systemctl enable jenkins
+systemctl restart jenkins
+
+echo "Jenkins bootstrap completed successfully"

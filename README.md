@@ -675,6 +675,42 @@ Documented the difference between theoretical and
 observed scheduling capacity due to system overhead.
 
 
+## Step 24 - Jenkins Automation Server
+
+Provisioned a dedicated Jenkins EC2 server using Terraform.
+
+### Infrastructure
+- Ubuntu 24.04 LTS
+- t3.medium EC2 instance
+- 50 GiB encrypted gp3 root volume
+- Private subnet with no public IP
+- Existing Jenkins IAM instance profile
+- IMDSv2 enforced
+
+### Installed Tools
+- Jenkins LTS
+- OpenJDK 21
+- Docker Engine
+- Git
+- AWS CLI v2
+- kubectl
+- Helm
+
+### Security
+- AWS Systems Manager administrative access
+- Jenkins UI accessed through SSM port forwarding
+- No public SSH or Jenkins ports
+- Temporary IAM role credentials
+- Namespace-scoped Kubernetes permissions
+
+### Verification
+- Jenkins and Docker services running
+- Jenkins dashboard accessible
+- Docker execution verified as Jenkins user
+- ECR authentication successful
+- EKS connectivity and Helm release access verified
+
+Status: Completed
 
 ## Author
 
