@@ -9,6 +9,10 @@ pipeline {
         timeout(time: 30, unit: 'MINUTES')
     }
 
+    triggers {
+       pollSCM('H/2 * * * *')
+    }
+
     parameters {
         booleanParam(
             name: 'SCAN_IMAGE',
@@ -30,7 +34,15 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                checkout scm
+                script {
+                      def scmInfo = checkout scm
+
+			    if (scmInfo.GIT_BRANCH != 'origin/main') {
+        			error("Deployment is restricted to main")
+    }
+
+    echo "Main branch verification passed"
+}
 
                 script {
                     env.COMMIT_SHA = sh(
