@@ -13,14 +13,6 @@ pipeline {
        pollSCM('H/2 * * * *')
     }
 
-    parameters {
-        booleanParam(
-            name: 'SCAN_IMAGE',
-            defaultValue: false,
-            description: 'Run Trivy vulnerability scanning'
-        )
-    }
-
     environment {
         AWS_DEFAULT_REGION = 'us-east-1'
         ECR_REPOSITORY = 'tc2-hello-world'
@@ -148,17 +140,6 @@ echo "Built container passed application tests"
         }
 
         stage('Image Scan') {
-    steps {
-        sh '''
-            trivy image \
-              --scanners vuln \
-              --severity HIGH,CRITICAL \
-              --exit-code 1 \
-              "$IMAGE_URI"
-        '''
-    }
-}
-
             steps {
                 sh '''#!/bin/bash
 set -euo pipefail
