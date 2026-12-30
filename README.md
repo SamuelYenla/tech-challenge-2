@@ -772,6 +772,49 @@ using a version-controlled Jenkinsfile.
 - Application and health endpoints returned HTTP 200
 
 Status: Completed
+
+## Step 27 — Continuous Deployment with Jenkins
+
+Configured Jenkins SCM polling using `H/2 * * * *`
+to automatically detect changes to the GitHub main branch.
+
+Deployment is restricted to the main branch through
+the Jenkins job configuration and pipeline-level branch validation.
+
+### Security Remediation
+
+- Integrated mandatory Trivy vulnerability scanning.
+- Identified 35 HIGH and CRITICAL vulnerability findings
+  in the original Debian-based container image.
+- Implemented a multi-stage Docker build.
+- Removed unnecessary runtime package management tools.
+- Migrated to an Alpine-based Node.js runtime.
+- Applied operating system security updates.
+- Achieved zero detected HIGH and CRITICAL findings
+  in the final local Trivy scan.
+- Verified successful Jenkins security gate execution.
+
+### Continuous Deployment Verification
+
+- Jenkins Build #7 was automatically triggered by an SCM change.
+- Git commit: 59c0741c3636.
+- All pipeline stages completed successfully.
+- Published a uniquely tagged container image to Amazon ECR.
+- Automatically deployed the updated application using Helm.
+- Verified Kubernetes rollout and ALB HTTP 200 responses.
+
+### Rollback and Recovery Verification
+
+- Revision 7: Known working baseline.
+- Revision 8: Automated application update.
+- Revision 9: Successful rollback to revision 7.
+- Revision 10: Successful restoration of revision 8.
+- Verified Kubernetes rollout and application responses
+  following both operations.
+
+Result: Continuous deployment and manual rollback
+recovery successfully validated.
+
 ## Author
 
 Samuel
