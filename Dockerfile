@@ -1,5 +1,5 @@
 # Stage 1: Install production dependencies
-FROM node:24-trixie-slim AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -9,9 +9,12 @@ RUN npm ci --omit=dev
 
 
 # Stage 2: Application runtime
-FROM node:24-trixie-slim AS runtime
+FROM node:24-alpine AS runtime
 
 WORKDIR /app
+
+# Apply operating system security updates
+RUN apk upgrade --no-cache
 
 ENV NODE_ENV=production
 ENV PORT=3000
