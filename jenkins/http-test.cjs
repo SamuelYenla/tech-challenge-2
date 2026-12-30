@@ -18,7 +18,7 @@ async function testApplication() {
             assert.equal(root.status, 200);
 
             const body = await root.text();
-            assert.equal(body.trim(), 'Hello, World!');
+            assert.equal(body.trim(), 'Hello, World! Deployed automatically by Jenkins.');
 
             const health = await fetch(`${baseUrl}/health`, {
                 signal: AbortSignal.timeout(3000)

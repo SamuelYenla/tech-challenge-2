@@ -264,7 +264,7 @@ for attempt in {1..15}; do
         -o "$KUBE_DIR/response.txt" \
         -w '%{http_code}' "$APP_URL/") \
         && [ "$ROOT_CODE" = "200" ] \
-        && grep -Fxq 'Hello, World!' "$KUBE_DIR/response.txt" \
+        && grep -Fxq 'Hello, World! Deployed automatically by Jenkins.' "$KUBE_DIR/response.txt" \
         && HEALTH_CODE=$(curl -sS --max-time 10 \
         -o /dev/null -w '%{http_code}' "$APP_URL/health") \
         && [ "$HEALTH_CODE" = "200" ]; then

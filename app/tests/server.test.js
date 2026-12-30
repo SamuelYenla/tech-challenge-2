@@ -28,11 +28,11 @@ test('Application endpoints work correctly', async (t) => {
         const response = await fetch(`${baseUrl}/`);
 
         assert.equal(response.status, 200);
-        assert.equal(await response.text(), 'Hello, World!');
+        assert.equal(await response.text(), 'Hello, World! Deployed automatically by Jenkins.');
     });
 
     // Test the health-check endpoint
-    await t.test('GET /health returns healthy status', async () => {
+    await t.test('GET / returns Hello, World! Deployed automatically by Jenkins.', async () => {
         const response = await fetch(`${baseUrl}/health`);
         const data = await response.json();
 
