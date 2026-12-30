@@ -815,6 +815,19 @@ the Jenkins job configuration and pipeline-level branch validation.
 Result: Continuous deployment and manual rollback
 recovery successfully validated.
 
+
+## Step 28 — GitOps Workflow Separation
+
+Created a dedicated gitops branch to implement GitHub
+Actions and Argo CD without interfering with the existing
+Jenkins CI/CD workflow on main.
+
+Defined separate namespaces, application release names,
+deployment ownership and reconciliation responsibilities.
+
+The GitOps workflow follows a declarative pull-based
+deployment model, using Git as the source of truth.
+
 ## Author
 
 Samuel
