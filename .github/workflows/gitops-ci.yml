@@ -1,0 +1,192 @@
+
+name: GitOps CI
+
+on:
+  push:
+    branches:
+      - gitops
+    paths:
+      - 'app/**'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'jenkins/http-test.cjs'
+      - '.github/workflows/gitops-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tc2-gitops-ci
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: tc2-hello-world
+
+jobs:
+  build-and-publish:
+    name: Build, Test, Scan and Publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      id-token: write
+
+    outputs:
+      image_repository: ${{ steps.publish.outputs.repository }}
+      image_tag: ${{ steps.version.outputs.tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Generate unique image tag
+        id: version
+        run: |
+          TAG="gitops-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA:0:12}"
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "IMAGE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "LOCAL_IMAGE=tc2-hello-world:$TAG" >> "$GITHUB_ENV"
+
+      - name: Test application
+        run: |
+          docker run --rm \
+            -v "$PWD/app:/source:ro" \
+            node:24-alpine \
+            sh -ec '
+              mkdir -p /tmp/app
+              cp -R /source/. /tmp/app/
+              cd /tmp/app
+              npm ci
+              npm test
+            '
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --pull \
+            --no-cache \
+            --platform linux/amd64 \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            -t "$LOCAL_IMAGE" .
+
+      - name: Test container
+        run: |
+          docker run -d \
+            --name tc2-ci-test \
+            "$LOCAL_IMAGE"
+
+          trap 'docker rm -f tc2-ci-test >/dev/null 2>&1 || true' EXIT
+
+          docker exec -i tc2-ci-test node - \
+            < jenkins/http-test.cjs
+
+      - name: Scan image with Trivy
+        run: |
+          docker save \
+            -o "$RUNNER_TEMP/tc2-image.tar" \
+            "$LOCAL_IMAGE"
+
+          docker run --rm \
+            -v "$RUNNER_TEMP/tc2-image.tar:/scan/image.tar:ro" \
+            aquasec/trivy:0.77.0 \
+            image \
+            --input /scan/image.tar \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --exit-code 1
+
+      - name: Authenticate to AWS using OIDC
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: tc2-gitops-${{ github.run_id }}
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Publish image to Amazon ECR
+        id: publish
+        run: |
+          ACCOUNT_ID="$(aws sts get-caller-identity \
+            --query Account --output text)"
+
+          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          REPOSITORY="${REGISTRY}/${ECR_REPOSITORY}"
+          IMAGE_URI="${REPOSITORY}:${IMAGE_TAG}"
+
+          aws ecr get-login-password \
+            --region "$AWS_REGION" |
+            docker login \
+              --username AWS \
+              --password-stdin "$REGISTRY"
+
+          docker tag "$LOCAL_IMAGE" "$IMAGE_URI"
+          docker push "$IMAGE_URI"
+
+          echo "repository=$REPOSITORY" >> "$GITHUB_OUTPUT"
+          echo "Published image: $IMAGE_URI"
+
+          docker logout "$REGISTRY"
+
+  update-desired-state:
+    name: Update Git-managed Helm Values
+    needs: build-and-publish
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: write
+
+    env:
+      IMAGE_REPOSITORY: ${{ needs.build-and-publish.outputs.image_repository }}
+      IMAGE_TAG: ${{ needs.build-and-publish.outputs.image_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify latest branch revision
+        run: |
+          test "$GITHUB_REF" = "refs/heads/gitops"
+
+          git fetch origin gitops
+
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+            echo "Branch has changed. Refusing to publish stale desired state."
+            exit 1
+          fi
+
+      - name: Update GitOps image values
+        run: |
+          VALUES_FILE="helm/tc2-hello-world/values-gitops-image.yaml"
+
+          printf 'image:\n  repository: "%s"\n  tag: "%s"\n' \
+            "$IMAGE_REPOSITORY" \
+            "$IMAGE_TAG" > "$VALUES_FILE"
+
+          cat "$VALUES_FILE"
+
+      - name: Commit and push desired state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add helm/tc2-hello-world/values-gitops-image.yaml
+
+          if git diff --cached --quiet; then
+            echo "No desired state changes."
+            exit 0
+          fi
+
+          git commit -m "chore(gitops): update image to ${IMAGE_TAG}"
+
+          git push origin HEAD:refs/heads/gitops
+
