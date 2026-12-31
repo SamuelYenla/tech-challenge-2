@@ -24,21 +24,31 @@ test('Application endpoints work correctly', async (t) => {
     const baseUrl = `http://127.0.0.1:${port}`;
 
     // Test the main application endpoint
-    await t.test('GET / returns Hello, World!', async () => {
+    await t.test('GET / returns Hello, World! Deployed automatically by GitHub Actions and Argo CD.', async () => {
         const response = await fetch(`${baseUrl}/`);
 
         assert.equal(response.status, 200);
-        assert.equal(await response.text(), 'Hello, World! Deployed automatically by Jenkins.');
+        assert.equal(await response.text(), 'Hello, World! Deployed automatically by GitHub Actions and Argo CD.');
     });
 
-    // Test the health-check endpoint
-    await t.test('GET / returns Hello, World! Deployed automatically by Jenkins.', async () => {
-        const response = await fetch(`${baseUrl}/health`);
-        const data = await response.json();
+  // Test the main application endpoint
+  await t.test('GET / returns the GitOps message', async () => {
+    const response = await fetch(`${baseUrl}/`);
 
-        assert.equal(response.status, 200);
-        assert.equal(data.status, 'healthy');
-        assert.equal(data.service, 'hello-world');
-    });
+    assert.equal(response.status, 200);
+    assert.equal(
+      await response.text(),
+      'Hello, World! Deployed automatically by GitHub Actions and Argo CD.'
+    );
+  });
+
+  // Test the health-check endpoint
+  await t.test('GET /health returns healthy status', async () => {
+    const response = await fetch(`${baseUrl}/health`);
+    const data = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(data.status, 'healthy');
+    assert.equal(data.service, 'hello-world');
+  });
 });
-

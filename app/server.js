@@ -11,7 +11,7 @@ app.disable('x-powered-by');
 
 // Main application endpoint
 app.get('/', (req, res) => {
-    res.status(200).send('Hello, World! Deployed automatically by Jenkins.');
+  res.status(200).send('Hello, World! Deployed automatically by GitHub Actions and Argo CD.');
 });
 
 // Application health-check endpoint
