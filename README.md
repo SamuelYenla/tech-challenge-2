@@ -828,6 +828,36 @@ deployment ownership and reconciliation responsibilities.
 The GitOps workflow follows a declarative pull-based
 deployment model, using Git as the source of truth.
 
+
+## Step 29 — GitHub Actions GitOps CI
+
+Successfully implemented and validated GitHub Actions
+continuous integration using AWS OIDC authentication,
+Docker, Trivy, Amazon ECR and automated Git-managed
+Helm configuration updates.
+
+### Results
+
+- Successful workflow execution in 53 seconds
+- Application and container tests passed
+- Mandatory vulnerability scanning passed
+- Container image published to Amazon ECR
+- Helm desired state updated automatically
+- Helm validation completed with zero failures
+- Jenkins deployment ownership preserved
+
+### Troubleshooting
+
+Resolved an AWS OIDC authentication failure caused by
+a mismatch between the legacy IAM trust policy and
+GitHub's immutable OIDC subject claim format.
+
+Corrected the trust policy through Terraform while
+preserving least-privilege security controls.
+
+Detailed incident documentation:
+[GitHub Actions OIDC Root Cause Analysis](docs/github-actions-oidc-rca.md)
+
 ## Author
 
 Samuel
