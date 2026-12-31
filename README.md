@@ -858,6 +858,35 @@ preserving least-privilege security controls.
 Detailed incident documentation:
 [GitHub Actions OIDC Root Cause Analysis](docs/github-actions-oidc-rca.md)
 
+
+## Step 30 — Argo CD Installation and Configuration
+
+Installed Argo CD on Amazon EKS using Helm chart
+version 10.20.14 and Argo CD version v3.6.7.
+
+### Implementation
+
+- Dedicated argocd namespace
+- Version-pinned Helm installation
+- Resource requests and limits
+- ClusterIP service with HTTPS
+- Restricted localhost port forwarding
+- Administrator password rotation
+- Initial password secret removal
+- Private GitHub repository integration
+- Read-only repository authentication
+- Dedicated tc2-gitops namespace and AppProject
+- Restricted default AppProject
+
+### Verification
+
+- Argo CD components running
+- Dashboard and CLI accessible
+- Private GitHub repository successfully connected
+- GitOps deployment ownership isolated
+- Existing Jenkins application remains operational
+
+
 ## Author
 
 Samuel

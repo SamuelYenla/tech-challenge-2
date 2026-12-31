@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+
+metadata:
+  name: tc2-gitops
+  namespace: argocd
+
+spec:
+  description: Isolated GitOps deployment for Tech Challenge 2
+
+  sourceRepos:
+    - https://github.com/SamuelYenla/tech-challenge-2.git
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: tc2-gitops
+
+  clusterResourceWhitelist: []
