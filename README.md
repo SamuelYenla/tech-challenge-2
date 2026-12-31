@@ -887,6 +887,33 @@ version 10.20.14 and Argo CD version v3.6.7.
 - Existing Jenkins application remains operational
 
 
+## Step 31 — Argo CD Application Bootstrap
+
+Bootstrapped the GitOps application using a declarative
+Argo CD Application resource referencing the gitops
+branch and the Helm chart.
+
+### Implementation
+
+- Git-based desired state management
+- Dedicated GitOps Helm values
+- Automated image version integration
+- Automated application synchronization
+- Self-healing configuration
+- Automated resource pruning
+- HPA replica ownership preservation
+- Isolated deployment namespace and AppProject
+
+### Verification
+
+- Argo CD application Synced and Healthy
+- Kubernetes resources created automatically
+- ECR image version matches Git desired state
+- HPA operational
+- Application smoke tests passed
+- Existing Jenkins deployment remains operational
+
+
 ## Author
 
 Samuel
