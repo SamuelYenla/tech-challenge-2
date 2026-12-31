@@ -1,0 +1,44 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: tc2-hello-world-gitops
+  namespace: argocd
+
+spec:
+  project: tc2-gitops
+
+  source:
+    repoURL: https://github.com/SamuelYenla/tech-challenge-2.git
+    targetRevision: gitops
+    path: helm/tc2-hello-world
+
+    helm:
+      releaseName: tc2-hello-world-gitops
+
+      valueFiles:
+        - values-gitops.yaml
+        - values-gitops-image.yaml
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tc2-gitops
+
+  syncPolicy:
+    automated:
+      enabled: true
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+
+    syncOptions:
+      - RespectIgnoreDifferences=true
+      - PruneLast=true
+
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+
