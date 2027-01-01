@@ -914,6 +914,33 @@ branch and the Helm chart.
 - Existing Jenkins deployment remains operational
 
 
+## End-to-End GitOps Delivery Validation
+
+The GitOps delivery workflow was validated independently
+of the Jenkins CI/CD pipeline.
+
+### Validation
+- Application changes pushed to the gitops branch.
+- GitHub Actions executed application and container tests.
+- Trivy enforced the vulnerability scanning quality gate.
+- AWS OIDC provided temporary AWS authentication.
+- A uniquely tagged container image was published to ECR.
+- GitHub Actions committed the updated image reference
+  to Git-managed Helm values.
+- Argo CD automatically reconciled the desired state.
+- Application and health endpoints returned HTTP 200.
+- Intentional configuration drift was automatically corrected.
+- Git-based rollback restored the previous working image.
+- The latest application version was subsequently restored.
+
+### Deployment Ownership
+Jenkins manages tc2-app from the main branch.
+Argo CD manages tc2-gitops from the gitops branch.
+
+Git remains the source of truth for GitOps deployment.
+No conflicting deployment ownership exists between
+Jenkins and Argo CD.
+
 ## Author
 
 Samuel
