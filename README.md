@@ -634,3 +634,17 @@ To rebuild, use the documented provisioning sequence, compatible version pins, a
 ## Status
 
 Implementation and the recorded validation tests are complete. This consolidated runbook is based on the committed implementation history and the January 2, 2027 repository audit. A clean-environment replay has not yet been performed; review account-specific settings and verify each step when recreating. Final submission, evaluation and controlled teardown are subsequent activities.
+
+## Final Decommissioning Update — January 2, 2027
+
+The AWS environment has been successfully decommissioned.
+
+- 59 main Terraform resources destroyed.
+- 4 bootstrap resources destroyed.
+- Residual infrastructure checks passed in us-east-1.
+- Private GitHub repository and both branches preserved.
+
+See [Disaster Recovery and Infrastructure Lifecycle](docs/disaster-recovery.md).
+
+Full recreation has been documented but not executed.
+Final billing verification is pending the billing refresh.
