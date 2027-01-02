@@ -163,7 +163,7 @@ The following structure is present on the `gitops` branch; the `main` branch con
 - `gitops`: GitHub Actions owns image publication and Git image-reference updates; Argo CD owns `tc2-gitops`.
 - Both share one EKS cluster and ECR repository. Do not merge the pipelines indiscriminately or install the GitOps application with Helm as a second deployment manager.
 
-Repository: [SamuelYenla/tech-challenge-2](https://github.com/SamuelYenla/tech-challenge-2) (private; authorized GitHub access required).
+Repository: [SamuelYenla/aws-eks-application-deployment](https://github.com/SamuelYenla/aws-eks-application-deployment) (private; authorized GitHub access required).
 
 ## Recreate the environment
 
@@ -175,8 +175,8 @@ Install Git, Node.js 24 / npm, Docker with Buildx, Terraform, AWS CLI v2, kubect
 
 ```bash
 gh auth status
-git clone https://github.com/SamuelYenla/tech-challenge-2.git
-cd tech-challenge-2
+git clone https://github.com/SamuelYenla/aws-eks-application-deployment.git
+cd aws-eks-application-deployment
 git switch gitops
 
 export AWS_PROFILE=tc2-terraform
@@ -407,7 +407,7 @@ Jenkins authenticates to AWS via its instance profile, not static IAM keys, and 
 git switch gitops
 
 export AWS_ROLE_ARN="$(terraform -chdir=terraform output -raw github_actions_role_arn)"
-gh variable set AWS_ROLE_ARN --repo SamuelYenla/tech-challenge-2 --body "$AWS_ROLE_ARN"
+gh variable set AWS_ROLE_ARN --repo SamuelYenla/aws-eks-application-deployment --body "$AWS_ROLE_ARN"
 ```
 
 Confirm the workflow in `.github/workflows/gitops-ci.yml` has the required permissions and branch filters. The OIDC role must trust the intended immutable GitHub owner/repository identity and `gitops` branch. Use repository Actions settings to permit the intended bot commit to the image-values file; ensure branch rules are respected.

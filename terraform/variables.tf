@@ -32,7 +32,7 @@ variable "ecr_repository_name" {
 variable "github_repository" {
   description = "GitHub repository authorized for AWS OIDC"
   type        = string
-  default     = "SamuelYenla/tech-challenge-2"
+  default     = "SamuelYenla/aws-eks-application-deployment"
 }
 
 variable "create_github_oidc_provider" {

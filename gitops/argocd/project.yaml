@@ -9,7 +9,7 @@ spec:
   description: Isolated GitOps deployment for Tech Challenge 2
 
   sourceRepos:
-    - https://github.com/SamuelYenla/tech-challenge-2.git
+    - https://github.com/SamuelYenla/aws-eks-application-deployment.git
 
   destinations:
     - server: https://kubernetes.default.svc

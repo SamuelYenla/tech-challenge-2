@@ -10,7 +10,7 @@ spec:
   project: tc2-gitops
 
   source:
-    repoURL: https://github.com/SamuelYenla/tech-challenge-2.git
+    repoURL: https://github.com/SamuelYenla/aws-eks-application-deployment.git
     targetRevision: gitops
     path: helm/tc2-hello-world
 
