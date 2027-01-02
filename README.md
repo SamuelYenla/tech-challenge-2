@@ -1,946 +1,636 @@
-# tech-challenge-2
-Automated application deployment on AWS EKS using Terraform, Docker, Jenkins, Helm, GitHub Actions and Argo CD
+# Tech Challenge 2 — AWS EKS Application Delivery
 
+Containerization, infrastructure as code, Kubernetes, automated CI/CD, GitOps, observability and operational security.
 
-# Tech Challenge 2 — Application Deployment
+**Author:** Samuel Nchiminyi
+**Environment:** Development / demonstration
+**Region:** `us-east-1`
+**Validation snapshot:** January 2, 2027
 
-## Containerization, Infrastructure as Code, Kubernetes, CI/CD and GitOps
+## Overview
 
-## Project Overview
+This project implements two independent application delivery workflows on a shared Amazon EKS cluster. A Node.js/Express application is packaged as a Docker image, published to Amazon ECR and deployed using Helm. Terraform provisions the supporting AWS infrastructure.
 
-This project demonstrates the design and implementation of an automated, scalable containerized application deployment architecture on Amazon Web Services (AWS).
+- **Traditional CI/CD:** Jenkins checks out the `main` branch, tests and builds the application, scans the container, publishes an immutable image, deploys with Helm and validates the rollout.
+- **GitOps:** GitHub Actions builds, tests, scans and publishes an image from the `gitops` branch, then commits the new image reference to Git. Argo CD reconciles the declared Helm configuration with EKS.
+- **Operations:** Metrics Server, Horizontal Pod Autoscaler (HPA), Cluster Autoscaler, Prometheus, Grafana and CloudWatch support scaling, visibility and troubleshooting.
 
-A simple Hello World web application will be containerized using Docker and deployed to Amazon Elastic Kubernetes Service (EKS). The underlying AWS infrastructure will be provisioned using Terraform.
+The two pipelines deliberately use different namespaces and application names to avoid competing deployment ownership.
 
-The project will demonstrate both traditional CI/CD using Jenkins and GitOps-based deployment using GitHub Actions and Argo CD.
+## Architecture
 
-## Project Objectives
+```mermaid
+flowchart LR
+    Dev[Developer] --> Main[GitHub main]
+    Dev --> GitOps[GitHub gitops]
+    Main --> Jenkins[Jenkins on private EC2]
+    GitOps --> Actions[GitHub Actions]
+    Jenkins --> ECR[Amazon ECR]
+    Actions --> ECR
+    Actions -->|Commit image reference| GitOps
+    GitOps -->|Read desired state| Argo[Argo CD]
+    Jenkins -->|Helm deployment| App
+    Argo -->|Reconcile Helm manifests| GitApp
+    Internet[Internet client] --> ALB[Public ALB]
+    ALB --> App
+    subgraph EKS[Amazon EKS - private worker nodes]
+        App[tc2-app / tc2-hello-world]
+        GitApp[tc2-gitops / tc2-hello-world-gitops]
+        Metrics[Metrics Server and HPA]
+        Monitoring[Prometheus and Grafana]
+        Argo
+        Metrics --> App
+        Metrics --> GitApp
+    end
+    ECR -->|Image pulls| App
+    ECR -->|Image pulls| GitApp
+    Monitoring -.-> App
+    Monitoring -.-> GitApp
+    EKS -.-> CW[CloudWatch control plane logs and AWS metrics]
+```
 
-- Develop a simple Node.js web application.
-- Containerize the application using Docker.
-- Store container images in Amazon ECR.
-- Provision AWS infrastructure using Terraform.
-- Deploy the application to Amazon EKS using Helm and kubectl.
-- Configure an Application Load Balancer for public access.
-- Implement application-level and infrastructure-level auto-scaling.
-- Automate application deployment using Jenkins.
-- Implement GitOps using GitHub Actions and Argo CD.
-- Document implementation, verification and troubleshooting.
+Terraform provisions the VPC, two public and two private subnets across two Availability Zones, route tables, Internet Gateway, NAT Gateway, IAM roles, ECR, EKS and Jenkins EC2 infrastructure. The public ALB routes to application Pod IP targets on port 3000. Worker nodes and Jenkins do not have public IP addresses. The GitOps application uses an internal ClusterIP Service rather than a second public ALB.
 
-## Technology Stack
+A single NAT Gateway limits development costs at the expense of outbound network redundancy. Public application HTTP is suitable for this demonstration but would require HTTPS / ACM and additional hardening for production.
 
-| Category | Technology |
+## Technology stack
+
+| Area | Implementation |
 |---|---|
-| Application | Node.js, Express |
-| Version Control | Git, GitHub |
-| Containerization | Docker |
-| Container Registry | Amazon ECR |
-| Infrastructure as Code | Terraform |
-| Container Orchestration | Amazon EKS, Kubernetes |
-| Deployment | Helm, kubectl |
-| Load Balancing | AWS Application Load Balancer |
-| Auto-Scaling | HPA, Cluster Autoscaler, Metrics Server |
-| Traditional CI/CD | Jenkins |
-| GitOps CI/CD | GitHub Actions, Argo CD |
-| Security | AWS IAM, Temporary Credentials |
-| Cost Management | AWS Budgets |
+| Application | Node.js 24, Express, Node test runner |
+| Container | Docker, Linux AMD64, multi-stage build, non-root runtime |
+| Source control | Git, private GitHub repository |
+| Infrastructure | Terraform, S3 remote state and native locking |
+| AWS | VPC, EC2, EKS, ECR, IAM, ALB, SSM, CloudWatch, AWS Budgets |
+| Kubernetes | Deployments, Services, Ingress, readiness/liveness probes, HPA |
+| Deployment | Helm |
+| Traditional CI/CD | Jenkins, private EC2 instance, main branch |
+| GitOps | GitHub Actions, OIDC, Argo CD, gitops branch |
+| Security | IAM roles, EKS access entries, EKS Pod Identity, Trivy, immutable images |
+| Monitoring | Metrics Server, Prometheus, Grafana, CloudWatch |
 
-## Infrastructure Configuration
+## Validated infrastructure and deployment ownership
 
-- AWS Region: us-east-1
-- Worker Node Instance Type: t3.small
-- Minimum Worker Nodes: 1
-- Maximum Worker Nodes: 4
-- Initial Application Replicas: 1
-- Maximum Target Application Replicas: 12
-- Target Maximum Application Pods per Node: 3
-- CPU Utilization Target: 50%
-- Memory Utilization Target: 50%
-
-The pod placement and maximum replica capacity will be validated during implementation.
-
-## Repository Structure
-
-- app/ — Application source code.
-- terraform/ — AWS infrastructure configurations.
-- helm/ — Kubernetes Helm charts.
-- scripts/ — Automation and testing scripts.
-- docs/ — Architecture, screenshots and troubleshooting documentation.
-
-## Deployment Workflows
-
-### Main Branch — Traditional CI/CD
-
-Jenkins will build, test and publish Docker images to Amazon ECR and deploy the application to Amazon EKS using Helm and kubectl.
-
-### GitOps Branch — GitOps CI/CD
-
-GitHub Actions will build and publish application images to Amazon ECR and update the image version in Git. Argo CD will synchronize the desired application configuration with Amazon EKS.
-
-The GitOps branch will be introduced during the GitOps implementation phase.
-
-## Project Progress
-
-- [x] Step 1 — Architecture design.
-- [x] Step 2 — Development environment setup.
-- [x] Step 3 — AWS authentication and billing configuration.
-- [ ] Step 4 — GitHub repository setup.
-- [ ] Application development and containerization.
-- [ ] AWS infrastructure provisioning.
-- [ ] Kubernetes deployment.
-- [ ] Auto-scaling implementation.
-- [ ] Jenkins CI/CD implementation.
-- [ ] GitOps implementation.
-- [ ] Testing and validation.
-- [ ] Final documentation and submission.
-
-## Deployment Instructions
-
-## Running the Application Locally
-
-### Prerequisites
-
-- Node.js 24
-- npm
-- Git
-
-### Installation
-
-```bash
-cd app
-npm ci
-```
-
-### Start the Application
-
-```bash
-npm start
-```
-
-Application URL: http://localhost:3000
-
-Health-check URL: http://localhost:3000/health
-
-### Application Testing
-
-```bash
-npm test
-```
-
-### Verify Endpoints
-
-```bash
-curl -i http://localhost:3000/
-curl -i http://localhost:3000/health
-```
-
-The application provides two endpoints:
-
-| Endpoint | Expected Response |
+| Configuration | Value |
 |---|---|
-| GET / | Hello, World! |
-| GET /health | Healthy status in JSON format |
+| EKS cluster | `tc2-dev-eks` |
+| Kubernetes version | 1.35 |
+| VPC | `10.0.0.0/16` |
+| Worker nodes | `t3.small`, Amazon Linux 2023, min 1 / initial desired 1 / max 4 |
+| Jenkins server | `t3.medium`, Ubuntu 24.04 LTS, private subnet |
+| ECR repository | `tc2-hello-world` |
+| Application port | 3000 (Service port 80) |
+| Main namespace / Helm release | `tc2-app` / `tc2-hello-world` |
+| GitOps namespace / Argo CD app | `tc2-gitops` / `tc2-hello-world-gitops` |
+| Argo CD namespace / Helm release | `argocd` / `argocd` |
+| Monitoring namespace / Helm release | `monitoring` / `tc2-monitoring` |
+| HPA, main | 1–12 replicas; CPU and memory targets 50% |
+| HPA, GitOps | 1–2 replicas; CPU and memory targets 50% |
 
-The application listens on port 3000 by default and supports configuration through the PORT environment variable.
+Observed releases at the validation snapshot:
 
-## Application URL
+| Helm release | Chart version | Application version | Revision / status |
+|---|---|---|---|
+| tc2-hello-world | 0.3.0 | 1.0.0 | 12 / deployed |
+| aws-load-balancer-controller | 1.14.1 | v2.14.1 | 1 / deployed |
+| cluster-autoscaler | 9.59.0 | 1.35.0 | 1 / deployed |
+| argocd | 10.20.14 | v3.6.7 | 1 / deployed |
+| tc2-monitoring | 97.3.1 | v0.96.0 (operator) | 3 / deployed |
 
-Pending deployment.
+Argo CD deploys rendered Helm manifests rather than a separately installed Helm release for the GitOps application. Its last recorded state was **Synced / Healthy**.
 
-## Infrastructure Cleanup
+## Repository structure and branches
 
-Project infrastructure will be removed after successful testing, evidence collection and any required evaluation. Cleanup procedures and verification will be documented to prevent unnecessary AWS charges.
+The following structure is present on the `gitops` branch; the `main` branch contains the traditional delivery workflow and shared infrastructure but not the later GitOps and monitoring files.
 
-## Project Status
-
-## Docker Containerization
-
-The Hello World application is containerized using the official Node.js 24 Debian slim base image.
-
-The Dockerfile installs production dependencies using npm ci, configures port 3000 and executes the application as a non-root user.
-
-### Build the Image
-
-```bash
-docker buildx build --platform linux/amd64 --load -t tc2-hello-world:1.0.0 .
+```text
+.
+├── .github/workflows/gitops-ci.yml
+├── Dockerfile
+├── Jenkinsfile
+├── app/
+│   ├── server.js
+│   ├── package.json
+│   ├── package-lock.json
+│   └── tests/server.test.js
+├── terraform/
+│   ├── bootstrap/
+│   ├── backend.tf
+│   ├── vpc.tf
+│   ├── security-groups.tf
+│   ├── iam.tf
+│   ├── iam-ci.tf
+│   ├── ecr.tf
+│   ├── eks.tf
+│   ├── eks-nodes.tf
+│   ├── eks-addons.tf
+│   ├── eks-access.tf
+│   ├── jenkins.tf
+│   ├── policies/
+│   ├── scripts/
+│   ├── variables.tf
+│   └── outputs.tf
+├── k8s/
+│   ├── namespace.yaml
+│   ├── deployment.yaml
+│   └── service.yaml
+├── helm/
+│   ├── addons/
+│   └── tc2-hello-world/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       ├── values-gitops.yaml
+│       ├── values-gitops-image.yaml
+│       └── templates/
+├── jenkins/
+│   ├── connectivity.Jenkinsfile
+│   └── http-test.cjs
+├── gitops/
+│   ├── README.md
+│   └── argocd/
+├── monitoring/
+│   ├── chart-version.txt
+│   ├── values.yaml
+│   └── dashboards/tc2-eks-observability.json
+└── docs/
+    ├── setup-notes.md
+    ├── github-actions-oidc-rca.md
+    ├── monitoring-observability.md
+    └── security-cost-review.md
 ```
 
-### Verify the Image
+- `main`: Jenkins owns `tc2-app`.
+- `gitops`: GitHub Actions owns image publication and Git image-reference updates; Argo CD owns `tc2-gitops`.
+- Both share one EKS cluster and ECR repository. Do not merge the pipelines indiscriminately or install the GitOps application with Helm as a second deployment manager.
+
+Repository: [SamuelYenla/tech-challenge-2](https://github.com/SamuelYenla/tech-challenge-2) (private; authorized GitHub access required).
+
+## Recreate the environment
+
+The commands below are a runbook for a new deployment or authorized recovery, not a request to rerun provisioning on the live environment. Inspect the committed Terraform configuration, chart values and workflow triggers before executing. Account-specific inputs (including the remote-state bucket, EKS administrator CIDR and GitHub immutable IDs) must match the target account and repository.
+
+### 1. Prerequisites and authentication
+
+Install Git, Node.js 24 / npm, Docker with Buildx, Terraform, AWS CLI v2, kubectl, Helm, jq, GitHub CLI and the AWS Session Manager plugin. The original environment used temporary AWS credentials via the `tc2-dev` profile and a credential-process-based `tc2-terraform` profile. Configure and authenticate the approved AWS profile for your environment before proceeding.
 
 ```bash
-docker images tc2-hello-world
-docker image inspect tc2-hello-world:1.0.0 --format '{{.Os}}/{{.Architecture}}'
-```
+gh auth status
+git clone https://github.com/SamuelYenla/tech-challenge-2.git
+cd tech-challenge-2
+git switch gitops
 
-The image targets Linux AMD64 for compatibility with the Amazon EKS t3.small worker nodes.
-In progress.
-
-
-## Running and Testing the Docker Container
-
-The application image was built for Linux AMD64 compatibility with the planned Amazon EKS worker nodes.
-
-### Run the Container
-
-```bash
-docker run -d \
-  --name tc2-hello-world-container \
-  --platform linux/amd64 \
-  -p 127.0.0.1:8080:3000 \
-  tc2-hello-world:1.0.0
-```
-
-### Application Endpoints
-
-- Application: http://localhost:8080/
-- Health check: http://localhost:8080/health
-
-### Verify Application Functionality
-
-```bash
-docker ps
-curl -i http://localhost:8080/
-curl -i http://localhost:8080/health
-docker logs tc2-hello-world-container
-```
-
-### Container Resource Utilization
-
-```bash
-docker stats --no-stream tc2-hello-world-container
-```
-
-### Container Lifecycle Management
-
-```bash
-docker stop tc2-hello-world-container
-docker start tc2-hello-world-container
-docker restart tc2-hello-world-container
-```
-
-### Local Container Cleanup
-
-```bash
-docker stop tc2-hello-world-container
-docker rm tc2-hello-world-container
-```
-
-The local container is removed after testing. The Docker image is retained for future publication to Amazon ECR.
-
-
-
-## Terraform Configuration
-
-Terraform manages the AWS infrastructure for Tech Challenge 2.
-
-The Terraform configuration is divided into two independent working directories:
-
-- terraform/bootstrap/ — Provisions the S3 state bucket with encryption, versioning and public access protection.
-- terraform/ — Manages the main AWS infrastructure using the S3 remote backend and native state locking.
-
-### Authentication
-
-AWS authentication uses temporary browser-based credentials through the tc2-dev profile. The tc2-terraform profile uses the AWS CLI credential process to provide compatible authentication for Terraform.
-
-### Initialize the Backend
-
-```bash
 export AWS_PROFILE=tc2-terraform
+export AWS_DEFAULT_REGION=us-east-1
+export AWS_PAGER=""
+aws sts get-caller-identity
 
-cd terraform
-
-export STATE_BUCKET=$(terraform -chdir=bootstrap output -raw state_bucket_name)
-
-terraform init -backend-config="bucket=$STATE_BUCKET"
+node --version
+npm --version
+docker version
+terraform version
+aws --version
+kubectl version --client
+helm version
 ```
 
-### Terraform Workflow
+Use compatible versions from Terraform constraints and lockfiles, the Dockerfile, package lockfile and saved chart-version files. Do not commit tokens, keys, kubeconfig, Terraform state, plan files or private environment files.
+
+### 2. Run and test the application locally
+
+From the repository root:
 
 ```bash
-terraform fmt
-terraform validate
-terraform plan
-terraform apply
+(cd app && npm ci && npm test)
+(cd app && npm start)
 ```
 
-Execution plans must be reviewed before applying changes.
+In another terminal:
 
-### Infrastructure Cleanup
+```bash
+curl -i http://127.0.0.1:3000/
+curl -i http://127.0.0.1:3000/health
+```
 
-The main infrastructure must be destroyed before removing the Terraform state bucket. Local bootstrap state and remote state must be preserved until infrastructure cleanup has been verified.
+The root endpoint returns a deployment-specific Hello World message; `/health` returns HTTP 200 with a healthy JSON response. The application listens on port 3000 by default.
 
+### 3. Build and test the container
 
-## AWS Networking Architecture
+The current multi-stage Dockerfile uses a hardened Alpine-based Node.js runtime, superseding the original Debian slim image. Build for Linux AMD64 to match the EKS worker architecture.
 
-The networking infrastructure is defined using Terraform and follows a multi-Availability Zone design in the AWS us-east-1 region.
+```bash
+docker buildx build --platform linux/amd64 --load \
+  -t tc2-hello-world:local .
 
-### Network Components
+docker image inspect tc2-hello-world:local \
+  --format '{{.Os}}/{{.Architecture}}'
 
-- Custom VPC with a CIDR block of 10.0.0.0/16.
-- Two public subnets across two Availability Zones.
-- Two private subnets across two Availability Zones.
-- Internet Gateway for public internet connectivity.
-- Single NAT Gateway with an Elastic IP for private outbound connectivity.
-- Separate public and private route tables.
-- Security groups for the Application Load Balancer and Jenkins server.
-- Kubernetes subnet discovery tags.
-- Terraform outputs for integration with supporting infrastructure.
+docker run -d --name tc2-local \
+  --platform linux/amd64 \
+  -p 127.0.0.1:8080:3000 tc2-hello-world:local
 
-### Design Decisions
+curl -i http://127.0.0.1:8080/
+curl -i http://127.0.0.1:8080/health
+docker exec tc2-local id
+docker logs tc2-local
+docker stop tc2-local
+docker rm tc2-local
+```
 
-EKS worker nodes will operate in private subnets to reduce direct internet exposure. The Application Load Balancer will use public subnets to provide access to the application.
+If Trivy is installed, run the same severity gate used in CI:
 
-A single NAT Gateway was selected to reduce development costs, with the acknowledged trade-off of reduced outbound connectivity resilience.
+```bash
+trivy image --scanners vuln --severity HIGH,CRITICAL \
+  --exit-code 1 tc2-hello-world:local
+```
 
-The networking configuration is validated and reviewed using Terraform plan before infrastructure provisioning.
+### 4. Bootstrap Terraform state and provision infrastructure
 
-### Verification
+Terraform uses an independent bootstrap working directory to create the encrypted, versioned, private S3 state bucket. The main infrastructure uses that bucket and native state locking. For recreation with an existing backend, reuse the original bucket and bootstrap state instead of creating a competing state location.
 
-- terraform fmt
-- terraform validate
-- terraform plan
+For a brand-new backend only, from the repository root:
 
-Infrastructure provisioning is deferred until the full application infrastructure configuration is ready.
+```bash
+terraform -chdir=terraform/bootstrap init
+terraform -chdir=terraform/bootstrap validate
+terraform -chdir=terraform/bootstrap plan -out=bootstrap.tfplan
+# Review the plan before applying.
+terraform -chdir=terraform/bootstrap apply bootstrap.tfplan
+```
 
-## AWS IAM and Security
+Review `terraform/variables.tf`, `terraform/bootstrap/variables.tf`, `terraform/iam-ci.tf` and `terraform/backend.tf` first. Supply the approved values for:
 
-Terraform defines separate IAM roles for:
+- `aws_region`, `project_name`, `environment`, `vpc_cidr`
+- `ecr_repository_name`, `github_repository`
+- `eks_version`, `eks_admin_cidr`, `node_instance_type`, `app_namespace`
+- `create_github_oidc_provider` and `manage_ecr_registry_scanning` (account-level settings; review existing resources before enabling management).
 
-- EKS control plane
-- EKS worker nodes
-- VPC CNI
-- AWS Load Balancer Controller
-- Cluster Autoscaler
-- Jenkins
-- GitHub Actions
+Set `TF_VAR_eks_admin_cidr` to your approved administrator IPv4 CIDR, normally your current public IPv4 address with a /32 prefix. Never use an unrestricted CIDR just to work around a connection error. Revalidate the GitHub OIDC trust against the actual immutable owner and repository IDs when recreating under a different GitHub identity. See the [OIDC RCA](docs/github-actions-oidc-rca.md).
 
-EKS Pod Identity provides dedicated permissions to
-Kubernetes controllers.
+```bash
+export STATE_BUCKET="$(terraform -chdir=terraform/bootstrap output -raw state_bucket_name)"
+test -n "$STATE_BUCKET" || exit 1
 
-Jenkins uses an EC2 instance profile for AWS authentication.
+# Set TF_VAR_eks_admin_cidr and any other required variables before planning.
 
-GitHub Actions uses OIDC federation restricted to the
-gitops branch, eliminating long-lived AWS access keys.
+terraform -chdir=terraform init -backend-config="bucket=$STATE_BUCKET"
+terraform -chdir=terraform fmt -check -recursive
+terraform -chdir=terraform validate
+terraform -chdir=terraform plan -out=tc2-infra.tfplan
+terraform -chdir=terraform show tc2-infra.tfplan
 
-CI pipeline image publishing permissions are scoped
-to the project ECR repository.
+# After confirming the account, region and plan:
+terraform -chdir=terraform apply tc2-infra.tfplan
+```
 
-Cluster Autoscaler modification permissions are
-restricted to the project's tagged Auto Scaling groups.
+Preserve the bootstrap state and remote backend configuration securely. Review Terraform outputs locally rather than committing state or full output dumps.
 
-Kubernetes access entries and Pod Identity associations
-will be configured during EKS provisioning.
+### 5. Connect to EKS and validate the infrastructure
 
-## Amazon Elastic Container Registry (ECR)
+```bash
+export CLUSTER_NAME="$(terraform -chdir=terraform output -raw eks_cluster_name)"
+export ECR_URI="$(terraform -chdir=terraform output -raw ecr_repository_url)"
+export ECR_NAME="$(terraform -chdir=terraform output -raw ecr_repository_name)"
 
-Terraform defines a private ECR repository named
-tc2-hello-world for storing application container images.
+aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_DEFAULT_REGION"
+kubectl config current-context
+kubectl get nodes -o wide
+kubectl get pods -n kube-system
+kubectl top nodes
+aws eks describe-cluster --name "$CLUSTER_NAME" \
+  --query 'cluster.{Status:status,Version:version,Public:resourcesVpcConfig.endpointPublicAccess,Private:resourcesVpcConfig.endpointPrivateAccess}'
+aws ecr describe-repositories --repository-names "$ECR_NAME" \
+  --query 'repositories[].{Name:repositoryName,Mutability:imageTagMutability,Encryption:encryptionConfiguration}'
+```
 
-### Repository Configuration
+The EKS managed add-ons include VPC CNI, CoreDNS, kube-proxy, Pod Identity Agent and Metrics Server. Confirm their health before installing controllers and workloads.
 
-- AES-256 encryption at rest.
-- Immutable image tags.
-- Basic vulnerability scanning on image push.
-- Lifecycle policy retaining the latest 20 images.
-- Untagged images expire after seven days.
-- Repository URL and ARN exposed through Terraform outputs.
+### 6. Install the controllers
 
-Jenkins and GitHub Actions publish uniquely tagged
-container images to ECR.
+Terraform provides the required IAM roles and Pod Identity associations. Review `helm/addons/aws-load-balancer-controller-values.yaml` and `helm/addons/cluster-autoscaler-values.yaml` before installing, especially any environment-specific cluster name, region, VPC ID, service account and ASG discovery values.
 
-EKS worker nodes pull application images using their
-assigned IAM role.
+```bash
+helm repo add eks https://aws.github.io/eks-charts
+helm repo add autoscaler https://kubernetes.github.io/autoscaler
+helm repo update
 
-The repository supports automated cleanup during
-Terraform destruction for this development environment.
+helm upgrade --install aws-load-balancer-controller eks/aws-load-balancer-controller \
+  --namespace kube-system --version 1.14.1 \
+  -f helm/addons/aws-load-balancer-controller-values.yaml \
+  --wait --timeout 10m
 
+helm upgrade --install cluster-autoscaler autoscaler/cluster-autoscaler \
+  --namespace kube-system \
+  --version "$(cat helm/addons/cluster-autoscaler-chart-version.txt)" \
+  -f helm/addons/cluster-autoscaler-values.yaml \
+  --wait --timeout 10m
 
-## Amazon Elastic Kubernetes Service (EKS)
+kubectl get deployments -n kube-system
+helm list -n kube-system
+```
 
-Terraform defines an Amazon EKS cluster deployed
-across two private subnets in separate Availability Zones.
+Verify the controller service account names match their Terraform Pod Identity associations. Cluster Autoscaler must discover only the intended node group and Terraform must not reset its dynamic desired capacity.
 
-### Cluster Configuration
+### 7. Publish a bootstrap image and deploy the traditional application
 
-- Cluster name: tc2-dev-eks
-- Kubernetes version: 1.35
-- Private and restricted public API endpoints
-- EKS API-based authentication
-- Standard Kubernetes version support
-- CloudWatch control plane logging
-- Seven-day log retention
+If recreating from an empty ECR repository, publish a fresh image from the desired source branch. Never overwrite an existing tag. The commands below use source from `main` for the initial traditional application; if the existing chart has environment-specific values, update them to match the recreated infrastructure before deploying.
 
-### Managed Node Group
+```bash
+git switch main
 
-- Instance type: t3.small
-- Operating system: Amazon Linux 2023
-- Minimum nodes: 1
-- Desired nodes: 1
-- Maximum nodes: 4
-- Encrypted 20 GiB gp3 storage
-- IMDSv2 enforcement
+export IMAGE_TAG="bootstrap-$(git rev-parse --short HEAD)-$(date +%s)"
+export REGISTRY="${ECR_URI%%/*}"
 
-### Kubernetes Add-ons
+docker buildx build --platform linux/amd64 --load -t "$ECR_URI:$IMAGE_TAG" .
+aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | \
+  docker login --username AWS --password-stdin "$REGISTRY"
+docker push "$ECR_URI:$IMAGE_TAG"
 
-- Amazon VPC CNI
-- CoreDNS
-- kube-proxy
-- EKS Pod Identity Agent
-- Metrics Server
+aws ecr describe-images --repository-name "$ECR_NAME" \
+  --image-ids "imageTag=$IMAGE_TAG"
 
-### Security
+helm lint helm/tc2-hello-world
+```
 
-Jenkins receives namespace-scoped Kubernetes
-deployment permissions through EKS access entries.
+Review `helm/tc2-hello-world/values.yaml` and the Deployment, Ingress and HPA templates. Confirm that the image keys are `image.repository` and `image.tag`, that any ALB security group or subnet references match the current Terraform outputs, and that Ingress is enabled for the main deployment only. Then dry-run the rendered release:
 
-Dedicated Pod Identity associations provide AWS
-permissions to the required Kubernetes controllers.
+```bash
+helm template tc2-hello-world helm/tc2-hello-world \
+  --namespace tc2-app \
+  --set-string image.repository="$ECR_URI" \
+  --set-string image.tag="$IMAGE_TAG" > /tmp/tc2-main-rendered.yaml
 
-The administrative public API CIDR is supplied
-through the TF_VAR_eks_admin_cidr environment variable.
+kubectl create namespace tc2-app --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply --dry-run=server -n tc2-app -f /tmp/tc2-main-rendered.yaml
+```
 
-Cluster Autoscaler and HPA will be configured
-during subsequent deployment steps.
+For a **fresh** traditional deployment only, after inspecting the rendered image and Ingress:
 
-## Infrastructure Provisioning
+```bash
+helm upgrade --install tc2-hello-world helm/tc2-hello-world \
+  --namespace tc2-app \
+  --set-string image.repository="$ECR_URI" \
+  --set-string image.tag="$IMAGE_TAG" \
+  --wait --timeout 10m
 
-The AWS infrastructure was provisioned using Terraform
-with an S3 remote state backend and state locking.
+kubectl rollout status deployment/tc2-hello-world -n tc2-app
+kubectl get deployments,svc,hpa,ingress -n tc2-app
+```
 
-### Deployment Commands
+The raw `k8s/` manifests document the original Kubernetes deployment. Use the Helm chart for a fresh installation, rather than creating competing resources from both sets of manifests.
 
-terraform init
-terraform fmt
-terraform validate
-terraform plan -out=tc2-infra.tfplan
-terraform apply tc2-infra.tfplan
+### 8. Configure Jenkins (main only)
 
-### Infrastructure Verification
+Terraform provisions the private Jenkins server using `terraform/scripts/jenkins-bootstrap.sh.tftpl`. It installs Jenkins, Java, Docker, Git, AWS CLI, kubectl and Helm. Verify its SSM connectivity and service readiness.
 
-- VPC and four subnets available.
-- NAT Gateway operational.
-- Amazon EKS control plane active.
-- Managed t3.small worker node ready.
-- Kubernetes add-ons operational.
-- Amazon ECR repository configured.
-- Kubernetes API connectivity verified using kubectl.
-- Terraform outputs recorded securely.
+```bash
+export JENKINS_ID="$(terraform -chdir=terraform output -raw jenkins_instance_id)"
 
-## Step 14 - Connect to the Amazon EKS Cluster
+aws ssm start-session --target "$JENKINS_ID" \
+  --document-name AWS-StartPortForwardingSession \
+  --parameters '{"portNumber":["8080"],"localPortNumber":["8080"]}'
+```
 
-Configured local Kubernetes access using AWS CLI,
-kubeconfig and kubectl.
+Keep the session running and open http://127.0.0.1:8080 locally.
 
-### Implementation
+1. Complete Jenkins setup and install the plugins required by the Pipeline and Git integration.
+2. Add private-repository read-only credentials to the Jenkins credential store; obtain the token privately, not from a committed file.
+3. Configure pipeline-from-SCM using the repository, `main` branch and `Jenkinsfile`. Match the credential IDs and environment settings in the existing Jenkinsfile.
+4. Run the diagnostic pipeline from `jenkins/connectivity.Jenkinsfile` to verify Git, IAM, ECR, EKS and Helm access, then run the main pipeline.
+5. Configure Poll SCM using `H/2 * * * *`. Keep the pipeline-level main-branch guard intact.
+6. Check successful test, Trivy, build, ECR publish, Helm rollout and HTTP smoke-test stages.
 
-- Configured kubeconfig using the tc2-terraform AWS profile.
-- Verified the active Kubernetes context.
-- Established connectivity to the EKS control plane.
-- Verified worker node readiness.
-- Verified Kubernetes system pods and resource metrics.
+Jenkins authenticates to AWS via its instance profile, not static IAM keys, and its EKS edit policy is scoped to `tc2-app`.
 
-### Troubleshooting
+### 9. Configure GitHub Actions and Argo CD (gitops only)
 
-Encountered an EKS API connection timeout after
-the local public IP address changed.
+```bash
+git switch gitops
 
-Resolved the issue by updating the authorized
-public access CIDR through Terraform.
+export AWS_ROLE_ARN="$(terraform -chdir=terraform output -raw github_actions_role_arn)"
+gh variable set AWS_ROLE_ARN --repo SamuelYenla/tech-challenge-2 --body "$AWS_ROLE_ARN"
+```
 
-Terraform result:
-0 resources added, 1 changed, 0 destroyed.
+Confirm the workflow in `.github/workflows/gitops-ci.yml` has the required permissions and branch filters. The OIDC role must trust the intended immutable GitHub owner/repository identity and `gitops` branch. Use repository Actions settings to permit the intended bot commit to the image-values file; ensure branch rules are respected.
 
-Maintained restricted API access without exposing
-the Kubernetes API to the entire internet.
+Trigger the workflow with a legitimate change matching its push path filters. If this workflow includes a manual trigger, it can also be used for recreation. Confirm that CI publishes an image to the current ECR repository and commits the new reference to `helm/tc2-hello-world/values-gitops-image.yaml`. Do not bootstrap Argo CD using an old tag from a destroyed repository. Pull the generated Git commit before continuing.
 
+```bash
+git pull --ff-only origin gitops
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update
+helm upgrade --install argocd argo/argo-cd \
+  --namespace argocd --create-namespace \
+  --version "$(cat gitops/argocd/chart-version.txt)" \
+  -f gitops/argocd/values.yaml --wait --timeout 10m
 
-## Step 15 - Push Docker Image to Amazon ECR
+kubectl create namespace tc2-gitops --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f gitops/argocd/default-project.yaml
+kubectl apply -f gitops/argocd/project.yaml
+```
 
-Published the containerized Hello World application
-to a private Amazon ECR repository.
+Use local access in a separate terminal:
 
-### Configuration
+```bash
+kubectl port-forward --address 127.0.0.1 -n argocd svc/argocd-server 8081:443
+```
 
-- Repository: tc2-hello-world
-- Image tag: 1.0.0
-- Architecture: linux/amd64
-- Region: us-east-1
-- Tag immutability: Enabled
-- Image scanning: Enabled
+Open https://127.0.0.1:8081. Verify the local endpoint and configured certificate. Retrieve the initial administrator credential privately using Argo CD's initial-password procedure, rotate it and remove the initial-password secret after verifying new access. Add the private GitHub repository in Argo CD Settings with a read-only token or other authorized repository credential. Do not commit credentials or their decoded Secret values.
 
-### Implementation
+Review `gitops/argocd/application.yaml` and verify the Git source, target revision, namespace, Helm values, automated pruning and self-healing, and the replica ignore-difference configuration. Then bootstrap and inspect the application:
 
-1. Verified the local Docker image and architecture.
-2. Retrieved the ECR repository URL from Terraform.
-3. Authenticated Docker using AWS CLI.
-4. Tagged and pushed the image to Amazon ECR.
-5. Verified the uploaded image, digest and architecture.
-6. Validated that the image could be pulled from ECR.
+```bash
+helm lint helm/tc2-hello-world \
+  -f helm/tc2-hello-world/values-gitops.yaml \
+  -f helm/tc2-hello-world/values-gitops-image.yaml
 
-The image is available for deployment to Amazon EKS.
+kubectl apply -f gitops/argocd/application.yaml
+kubectl get applications -n argocd
+kubectl get deployments,svc,hpa -n tc2-gitops
+```
 
+Git is the desired-state source. Pushing an image to ECR is not a deployment until the desired image reference in Git changes and Argo CD reconciles it. Confirm the application is Synced and Healthy, uses the new image, has no public Ingress, and does not overwrite HPA-managed replica counts.
 
-## Step 16 - Kubernetes Architecture
+### 10. Install monitoring and import the dashboard
 
-Reviewed the Kubernetes architecture and application
-deployment lifecycle.
+On `gitops`, review the pinned chart and the resource configuration that resolved the observed Grafana memory failures.
 
-### Key Concepts
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
 
-- AWS-managed Kubernetes control plane
-- API Server, Scheduler, Controller Manager and etcd
-- EC2 worker nodes, Kubelet and containerd
-- Deployments, ReplicaSets, Pods and Services
-- Kubernetes namespaces and reconciliation
-- Horizontal Pod Autoscaling and Cluster Autoscaling
+helm template tc2-monitoring prometheus-community/kube-prometheus-stack \
+  --namespace monitoring --version "$(cat monitoring/chart-version.txt)" \
+  -f monitoring/values.yaml > /dev/null
 
-Explored existing cluster resources using kubectl.
+helm upgrade --install tc2-monitoring prometheus-community/kube-prometheus-stack \
+  --namespace monitoring --create-namespace \
+  --version "$(cat monitoring/chart-version.txt)" \
+  -f monitoring/values.yaml --wait --timeout 10m
 
+kubectl get pods,daemonsets,svc -n monitoring
+kubectl top pods -n monitoring --containers
+```
 
-## Step 17 - Kubernetes Application Deployment
+Open Grafana using localhost-only port forwarding:
 
-Deployed the containerized Node.js Hello World
-application to Amazon EKS using Kubernetes manifests.
+```bash
+kubectl port-forward --address 127.0.0.1 -n monitoring svc/tc2-grafana 3001:80
+```
 
-### Configuration
+Open http://127.0.0.1:3001, authenticate with the privately obtained administrator credential, and import `monitoring/dashboards/tc2-eks-observability.json`. Select the installed Prometheus data source if prompted. Verify each panel returns data, including node readiness, CPU, memory, workload usage and HPA replicas.
 
-- Cluster: tc2-dev-eks
-- Namespace: tc2-app
-- Deployment: tc2-hello-world
-- Replicas: 1
-- Image tag: 1.0.0
-- Service type: ClusterIP
-- Service port: 80
-- Container port: 3000
+CloudWatch provides AWS infrastructure metrics and EKS control plane logs. Review configured log types and retention:
 
-### Resource Management
+```bash
+aws eks describe-cluster --name "$CLUSTER_NAME" --query 'cluster.logging.clusterLogging'
+aws logs describe-log-groups --log-group-name-prefix "/aws/eks/$CLUSTER_NAME/"
+```
 
-- CPU request: 100m
-- CPU limit: 250m
-- Memory request: 128Mi
-- Memory limit: 256Mi
+See [Monitoring and observability](docs/monitoring-observability.md) for the documented resource tuning, dashboard and incident evidence. The demonstration uses limited monitoring retention and is not an archival monitoring or alerting solution.
 
-### Implementation
+## Validation and rollback
 
-- Created Namespace, Deployment and Service manifests.
-- Injected the ECR image URL from Terraform outputs
-  using kubectl set image --local.
-- Configured readiness and liveness probes.
-- Enforced non-root container execution.
-- Verified Deployment, ReplicaSet and Pod readiness.
-- Tested application connectivity using port forwarding
-  and internal Service networking.
-- Verified CPU and memory utilization.
+### Verify both applications
 
+```bash
+helm list -A
+kubectl get deployments,svc,hpa,ingress -n tc2-app
+kubectl get deployments,svc,hpa,ingress -n tc2-gitops
+kubectl get applications -n argocd
+kubectl get nodes -o wide
+kubectl top nodes
+kubectl top pods -A
 
-## Step 18 - Helm Application Packaging
+kubectl exec -n tc2-app deployment/tc2-hello-world -- id
+kubectl exec -n tc2-gitops deployment/tc2-hello-world-gitops -- id
+```
 
-Converted the Kubernetes manifests into a reusable
-Helm chart for application deployment.
+Discover the live ALB URL rather than depending on an old DNS name:
 
-### Chart Configuration
+```bash
+export ALB_HOST="$(kubectl get ingress tc2-hello-world -n tc2-app \
+  -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')"
+curl -fsS "http://$ALB_HOST/"
+curl -fsS "http://$ALB_HOST/health"
+```
 
-- Chart: tc2-hello-world
-- Chart version: 0.1.0
-- Application version: 1.0.0
-- Release: tc2-hello-world
-- Namespace: tc2-app
+For the GitOps endpoint, keep the following command running in a dedicated terminal:
 
-### Implementation
+```bash
+kubectl port-forward --address 127.0.0.1 -n tc2-gitops \
+  svc/tc2-hello-world-gitops 8082:80
+```
 
-- Created Chart.yaml and values.yaml.
-- Converted Deployment and Service manifests
-  into configurable Helm templates.
-- Validated the chart using helm lint and helm template.
-- Migrated existing Kubernetes resources to Helm
-  using ownership labels and annotations.
-- Preserved the existing Deployment and Service.
-- Tested upgrading from one replica to two replicas.
-- Successfully rolled back to the original configuration.
-- Verified application connectivity after rollback.
-- Packaged the chart using helm package.
+In another terminal:
 
-Helm will serve as the application deployment
-mechanism for Jenkins and the templating mechanism
-for Argo CD.
+```bash
+curl -fsS http://127.0.0.1:8082/
+curl -fsS http://127.0.0.1:8082/health
+```
 
-## Step 19 - AWS Load Balancer Controller and ALB
+Public endpoint observed on January 2, 2027:
+`http://k8s-tc2app-tc2hello-5676e1b4d0-822855372.us-east-1.elb.amazonaws.com`
 
-Exposed the Kubernetes application to the internet
-using an AWS Application Load Balancer.
+This is historical evidence; recreation generates a new address, and teardown makes the original endpoint unavailable.
 
-### Configuration
+### Observed test results
 
-- AWS Load Balancer Controller: v2.14.1
-- Controller Helm chart: 1.14.1
-- Application Helm chart: 0.2.0
-- Authentication: EKS Pod Identity
-- Ingress class: alb
-- ALB scheme: Internet-facing
-- Target type: IP
-- Listener: HTTP 80
-- Application port: 3000
-- Health check: /health
+| Test | Recorded result |
+|---|---|
+| Local application tests | Application and health endpoint tests passed |
+| Container functionality | Linux AMD64 image; HTTP endpoints validated |
+| Jenkins automatic delivery | Build #7 triggered by SCM change; deployment and smoke tests passed |
+| Jenkins Helm rollback | Rolled back to known working release, then restored updated release; HTTP 200 verified |
+| CPU-based HPA test | 1 to 3 replicas |
+| Memory-based HPA test | 1 to 2 replicas |
+| Cluster Autoscaler test | 1 to 4 worker nodes |
+| Replica capacity test | 12 requested, 11 running, 1 Pending due to insufficient CPU at maximum node capacity |
+| Scale-down | Returned to 1 application Pod and 1 worker after the original scaling test |
+| GitHub Actions CI | A recorded successful run completed in 53 seconds |
+| GitOps delivery | ECR publication, automatic Git image update, Argo CD reconciliation and endpoint checks |
+| GitOps drift | Self-healing validated |
+| GitOps rollback | Previous image restored by Git revert, then latest image restored |
+| Monitoring recovery | Helm revision 3 deployed; Grafana 3/3 ready and Node Exporter 3/3 running after remediation |
+| Final application state | Both deployments 1/1 ready; Argo CD Synced / Healthy; both HPA replica counts at 1 |
+| Container identity | UID/GID 1000 (node), non-root in both namespaces |
 
-### Implementation
+The theoretical main HPA upper bound of 12 application Pods is not a guarantee of schedulability. The original load test recorded at most three application Pods per worker; the node group maximum and available CPU permitted 11 of 12 requested replicas. System and monitoring workloads consume capacity as well. Repeat controlled load tests only in an authorized test environment and watch availability and costs.
 
-- Installed AWS Load Balancer Controller using Helm.
-- Reused Terraform-managed IAM permissions.
-- Integrated Ingress into the application Helm chart.
-- Configured public subnets and security groups.
-- Verified ALB provisioning and target health.
-- Tested public application and health endpoints.
+### Rollback principles
 
-### Application URL
+For Jenkins, use `helm history tc2-hello-world -n tc2-app`, identify a known-good revision and perform a reviewed `helm rollback` followed by rollout and health verification. Pause automatic Jenkins deployment as appropriate so that a subsequent build does not unintentionally reverse the rollback.
 
-http://k8s-tc2app-tc2hello-5676e1b4d0-822855372.us-east-1.elb.amazonaws.com
+For GitOps, revert the reviewed image-reference commit in Git, push the revert to the `gitops` branch and wait for Argo CD to reconcile. Do not use a live Deployment edit as a durable rollback while self-healing is enabled. Confirm the prior image has not been expired by ECR lifecycle rules.
 
+Recorded GitOps history includes image promotion `6bd4f35`, revert `8651bde`, restoration `d1000e7` and validation documentation `4e5932f`.
 
+## Troubleshooting, security and cost optimization
 
-## Step 20 - Kubernetes Metrics Server
+| Issue | Resolution / learning |
+|---|---|
+| EKS API timed out after local public IP changed | Updated the authorized administrator CIDR through Terraform; kept restricted public access. |
+| Jenkins Pipeline / SCM issues | Fixed pipeline syntax and checkout configuration; enabled main-only Poll SCM and verified automatic build. |
+| Original container image scan | 35 detected HIGH/CRITICAL findings; multi-stage Alpine runtime and OS security updates resulted in zero detected HIGH/CRITICAL findings in the final recorded local scan. This is a point-in-time scan, not a permanent guarantee. |
+| GitHub OIDC trust mismatch | Corrected the IAM trust to the immutable owner/repository subject format and preserved branch-restricted federation. |
+| GitHub Actions YAML / container assertion failures | Corrected YAML indentation and updated the container test to match the new GitOps application response. |
+| Grafana sidecar OOMKilled (137) | Inspected container termination reasons; adjusted chart resource allocations and redeployed successfully. |
+| Node Exporter Pending | Identified per-node Pod capacity (11 allocatable Pods per node) and node-specific DaemonSet scheduling constraints; redistributed workload placement and verified all exporters running. |
+| Cost masked by credits | Distinguished gross usage from net billed cost; recorded budget forecast and memory/pod-density constraints. |
 
-Metrics Server was provisioned as an Amazon EKS managed
-add-on through Terraform.
+Detailed references:
 
-Verified:
-- Metrics Server add-on status is ACTIVE.
-- Metrics Server Kubernetes deployment is available.
-- Kubernetes Metrics API is operational.
-- Worker node CPU and memory metrics are available.
-- Application Pod CPU and memory metrics are available.
-- Resource metrics are ready for Horizontal Pod Autoscaling.
+- [Environment setup notes](docs/setup-notes.md)
+- [GitHub Actions OIDC root cause analysis](docs/github-actions-oidc-rca.md)
+- [GitOps delivery notes](gitops/README.md)
+- [Monitoring and observability](docs/monitoring-observability.md)
+- [Security and cost optimization review](docs/security-cost-review.md)
 
-Metrics Server remains managed through Infrastructure as Code.
+At the final audit, three t3.small workers and one private t3.medium Jenkins server were running. Worker CPU utilization was 4%, 3% and 5%, with memory at 68%, 61% and 86% respectively. Memory and Pod density warrant attention more than CPU at this observation.
 
-## Step 21 - Horizontal Pod Autoscaler
+The account-wide billing review (September 1, 2026–January 2, 2027) recorded approximately $69.65 gross usage, approximately $0 net after promotional credits, and December gross usage of $58.17. These figures are not exclusively attributable to Tech Challenge 2. Budget alerts report spending risk and are not a hard spending cap.
 
-Configured resource-based application autoscaling using
-the Kubernetes autoscaling/v2 API through Helm.
+Security controls include restricted EKS endpoint access, private EC2 instances, Jenkins SSM access, a namespace-scoped EKS access policy, separate IAM roles, GitHub OIDC, encrypted ECR storage, immutable image tags, registry-level BASIC scan-on-push, lifecycle expiration, mandatory Trivy CI gates and non-root containers. Argo CD AppProject restrictions and separate deployment ownership reduce accidental conflicts; they do not constitute a complete cluster security boundary.
 
-Scaling configuration:
-- Minimum replicas: 1
-- Maximum replicas: 12
-- CPU utilization target: 50%
-- Memory utilization target: 50%
-- CPU request: 510m per application Pod
-- Maximum three application Pods per t3.small worker
-- Theoretical maximum capacity: 4 workers x 3 Pods
+Production improvements include TLS with ACM, tighter workload and administrative permissions, comprehensive secret scanning and rotation, monitored retention and alerting, durable monitoring storage, stronger recovery testing, and right-sizing worker capacity from historical utilization.
 
-Updated the Deployment template to allow HPA to manage
-replicas independently of Helm.
+## Cleanup and disaster recovery
 
-Verified HPA configuration, resource metrics, application
-readiness and continued public access through the ALB.
+**Do not execute destructive steps until evidence is preserved, any required evaluation is complete, and the target environment is confirmed.**
 
-## Step 22 - Cluster Autoscaler
+1. Save the final Git commit IDs, screenshots, architecture, deployment results, non-secret configuration, Grafana export and relevant image references. Preserve required images or rebuildable source and lockfiles if ECR images will be deleted.
+2. Stop Jenkins polling/builds and GitHub Actions delivery; suspend Argo CD automated reconciliation as appropriate before removing its workload. Confirm no automation will recreate deleted resources.
+3. Delete the public application Ingress and any project-owned LoadBalancer Services while the AWS Load Balancer Controller and EKS cluster are still running. Verify the corresponding ALB, target groups and related resources are gone. Do not delete unrelated account resources.
+4. Remove the GitOps application and project workloads, monitoring, Argo CD and add-on Helm releases in a controlled order after external load balancer cleanup.
+5. Use the same Terraform backend, profile, region and input values to generate a destroy plan for the main infrastructure. Review every destruction carefully.
+6. Confirm the main infrastructure has been removed and check residual AWS resources, including EKS, EC2, EBS, load balancers, NAT Gateways, Elastic IPs, ECR, CloudWatch log groups and S3. Review actual charges after billing data refreshes.
+7. Retain the S3 backend and bootstrap state until the main environment has been verified as destroyed. Remove the bootstrap bucket only if no other environments depend on it and any required state versions have been securely archived. Never delete the backend prematurely.
 
-Installed Cluster Autoscaler using Helm with a compatible
-Kubernetes 1.35 autoscaler image.
+For a later, explicitly authorized teardown:
 
-Configuration:
-- Minimum worker nodes: 1
-- Maximum worker nodes: 4
-- Instance type: t3.small
-- AWS Auto Scaling Group auto-discovery
-- IAM permissions through EKS Pod Identity
-- Dedicated Kubernetes service account and RBAC
-- Terraform ignores dynamic desired capacity changes
+```bash
+aws sts get-caller-identity
+kubectl config current-context
+kubectl get ingress,svc -A
 
-Cluster Autoscaler responds to unschedulable Pods and
-adjusts worker capacity within the configured limits.
+# Only after load balancer and application cleanup has been verified:
+terraform -chdir=terraform plan -destroy -out=tc2-destroy.tfplan
+terraform -chdir=terraform show tc2-destroy.tfplan
 
-Verified controller readiness, ASG discovery, IAM
-integration and autoscaler status.
+# Execute only after reviewing the plan and authorizing deletion:
+# terraform -chdir=terraform apply tc2-destroy.tfplan
+```
 
+At the January 2 validation snapshot the environment was still operational. Infrastructure destruction and full disaster-recovery recreation had not yet been verified. Record their actual completion and any retained resources separately.
 
-## Step 23 - Autoscaling and Load Testing
+To rebuild, use the documented provisioning sequence, compatible version pins, approved AWS profile and variables, the bootstrap/backend state as applicable, and newly published image references. Revalidate application health, both delivery workflows, scaling, monitoring and security. Do not reuse obsolete ALB DNS names, account-specific resource IDs, credentials or expired ECR tags.
 
-Successfully verified Horizontal Pod Autoscaler and
-Cluster Autoscaler through controlled resource stress
-and replica-capacity testing.
+## Reference documentation
 
-Results:
-- CPU-based scaling: 1 to 3 replicas.
-- Memory-based scaling: 1 to 2 replicas.
-- Worker node scaling: 1 to 4 nodes.
-- Maximum requested replicas: 12.
-- Maximum running replicas: 11.
-- Maximum application Pods per node: 3.
-- One Pending Pod due to insufficient CPU resources
-  and maximum node group capacity.
-- Public ALB availability verified with HTTP 200.
-- Automatic scale-down restored 1 Pod and 1 worker.
+- [Terraform S3 backend and state locking](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [Amazon EKS deletion prerequisites](https://docs.aws.amazon.com/eks/latest/userguide/delete-cluster.html)
+- [Kubernetes resource management](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+- [Amazon ECR registry scanning](https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-filters.html)
 
-Documented the difference between theoretical and
-observed scheduling capacity due to system overhead.
+## Status
 
-
-## Step 24 - Jenkins Automation Server
-
-Provisioned a dedicated Jenkins EC2 server using Terraform.
-
-### Infrastructure
-- Ubuntu 24.04 LTS
-- t3.medium EC2 instance
-- 50 GiB encrypted gp3 root volume
-- Private subnet with no public IP
-- Existing Jenkins IAM instance profile
-- IMDSv2 enforced
-
-### Installed Tools
-- Jenkins LTS
-- OpenJDK 21
-- Docker Engine
-- Git
-- AWS CLI v2
-- kubectl
-- Helm
-
-### Security
-- AWS Systems Manager administrative access
-- Jenkins UI accessed through SSM port forwarding
-- No public SSH or Jenkins ports
-- Temporary IAM role credentials
-- Namespace-scoped Kubernetes permissions
-
-### Verification
-- Jenkins and Docker services running
-- Jenkins dashboard accessible
-- Docker execution verified as Jenkins user
-- ECR authentication successful
-- EKS connectivity and Helm release access verified
-
-Status: Completed
-
-
-## Step 25 - Jenkins GitHub and AWS Integration
-
-Integrated Jenkins with the private GitHub repository
-and AWS services.
-
-### Authentication and Authorization
-- GitHub fine-grained read-only access token
-- Jenkins credential store
-- EC2 IAM instance profile
-- Temporary Amazon ECR authentication
-- EKS access entry
-- Namespace-scoped Kubernetes authorization
-
-### Connectivity Testing
-Created a Jenkins diagnostic pipeline to verify:
-- Private GitHub repository checkout
-- CI/CD tooling availability
-- AWS IAM identity
-- Amazon ECR authentication
-- EKS and Helm connectivity
-- Restricted Kubernetes permissions
-
-Connectivity pipeline completed successfully.
-
-Status: Completed
-
-
-## Step 26 - Jenkins CI/CD Pipeline
-
-Implemented a declarative Jenkins pipeline as code
-using a version-controlled Jenkinsfile.
-
-### Pipeline Stages
-- GitHub checkout
-- Application and Helm chart testing
-- Docker image build
-- Container functionality testing
-- Optional vulnerability scanning
-- Amazon ECR image publication
-- Helm application deployment
-- Kubernetes rollout verification
-- Public application smoke testing
-
-### Security and Reliability
-- EC2 IAM role authentication
-- Unique immutable image tags
-- Namespace-scoped Kubernetes authorization
-- Concurrent build prevention
-- Helm upgrade failure rollback
-- Existing Ingress and HPA configuration preserved
-- Temporary credential cleanup
-
-### Verification
-- Jenkins pipeline completed successfully
-- Container image published to Amazon ECR
-- Kubernetes Deployment updated to new image
-- Application and health endpoints returned HTTP 200
-
-Status: Completed
-
-## Step 27 — Continuous Deployment with Jenkins
-
-Configured Jenkins SCM polling using `H/2 * * * *`
-to automatically detect changes to the GitHub main branch.
-
-Deployment is restricted to the main branch through
-the Jenkins job configuration and pipeline-level branch validation.
-
-### Security Remediation
-
-- Integrated mandatory Trivy vulnerability scanning.
-- Identified 35 HIGH and CRITICAL vulnerability findings
-  in the original Debian-based container image.
-- Implemented a multi-stage Docker build.
-- Removed unnecessary runtime package management tools.
-- Migrated to an Alpine-based Node.js runtime.
-- Applied operating system security updates.
-- Achieved zero detected HIGH and CRITICAL findings
-  in the final local Trivy scan.
-- Verified successful Jenkins security gate execution.
-
-### Continuous Deployment Verification
-
-- Jenkins Build #7 was automatically triggered by an SCM change.
-- Git commit: 59c0741c3636.
-- All pipeline stages completed successfully.
-- Published a uniquely tagged container image to Amazon ECR.
-- Automatically deployed the updated application using Helm.
-- Verified Kubernetes rollout and ALB HTTP 200 responses.
-
-### Rollback and Recovery Verification
-
-- Revision 7: Known working baseline.
-- Revision 8: Automated application update.
-- Revision 9: Successful rollback to revision 7.
-- Revision 10: Successful restoration of revision 8.
-- Verified Kubernetes rollout and application responses
-  following both operations.
-
-Result: Continuous deployment and manual rollback
-recovery successfully validated.
-
-
-## Step 28 — GitOps Workflow Separation
-
-Created a dedicated gitops branch to implement GitHub
-Actions and Argo CD without interfering with the existing
-Jenkins CI/CD workflow on main.
-
-Defined separate namespaces, application release names,
-deployment ownership and reconciliation responsibilities.
-
-The GitOps workflow follows a declarative pull-based
-deployment model, using Git as the source of truth.
-
-
-## Step 29 — GitHub Actions GitOps CI
-
-Successfully implemented and validated GitHub Actions
-continuous integration using AWS OIDC authentication,
-Docker, Trivy, Amazon ECR and automated Git-managed
-Helm configuration updates.
-
-### Results
-
-- Successful workflow execution in 53 seconds
-- Application and container tests passed
-- Mandatory vulnerability scanning passed
-- Container image published to Amazon ECR
-- Helm desired state updated automatically
-- Helm validation completed with zero failures
-- Jenkins deployment ownership preserved
-
-### Troubleshooting
-
-Resolved an AWS OIDC authentication failure caused by
-a mismatch between the legacy IAM trust policy and
-GitHub's immutable OIDC subject claim format.
-
-Corrected the trust policy through Terraform while
-preserving least-privilege security controls.
-
-Detailed incident documentation:
-[GitHub Actions OIDC Root Cause Analysis](docs/github-actions-oidc-rca.md)
-
-
-## Step 30 — Argo CD Installation and Configuration
-
-Installed Argo CD on Amazon EKS using Helm chart
-version 10.20.14 and Argo CD version v3.6.7.
-
-### Implementation
-
-- Dedicated argocd namespace
-- Version-pinned Helm installation
-- Resource requests and limits
-- ClusterIP service with HTTPS
-- Restricted localhost port forwarding
-- Administrator password rotation
-- Initial password secret removal
-- Private GitHub repository integration
-- Read-only repository authentication
-- Dedicated tc2-gitops namespace and AppProject
-- Restricted default AppProject
-
-### Verification
-
-- Argo CD components running
-- Dashboard and CLI accessible
-- Private GitHub repository successfully connected
-- GitOps deployment ownership isolated
-- Existing Jenkins application remains operational
-
-
-## Step 31 — Argo CD Application Bootstrap
-
-Bootstrapped the GitOps application using a declarative
-Argo CD Application resource referencing the gitops
-branch and the Helm chart.
-
-### Implementation
-
-- Git-based desired state management
-- Dedicated GitOps Helm values
-- Automated image version integration
-- Automated application synchronization
-- Self-healing configuration
-- Automated resource pruning
-- HPA replica ownership preservation
-- Isolated deployment namespace and AppProject
-
-### Verification
-
-- Argo CD application Synced and Healthy
-- Kubernetes resources created automatically
-- ECR image version matches Git desired state
-- HPA operational
-- Application smoke tests passed
-- Existing Jenkins deployment remains operational
-
-
-## End-to-End GitOps Delivery Validation
-
-The GitOps delivery workflow was validated independently
-of the Jenkins CI/CD pipeline.
-
-### Validation
-- Application changes pushed to the gitops branch.
-- GitHub Actions executed application and container tests.
-- Trivy enforced the vulnerability scanning quality gate.
-- AWS OIDC provided temporary AWS authentication.
-- A uniquely tagged container image was published to ECR.
-- GitHub Actions committed the updated image reference
-  to Git-managed Helm values.
-- Argo CD automatically reconciled the desired state.
-- Application and health endpoints returned HTTP 200.
-- Intentional configuration drift was automatically corrected.
-- Git-based rollback restored the previous working image.
-- The latest application version was subsequently restored.
-
-### Deployment Ownership
-Jenkins manages tc2-app from the main branch.
-Argo CD manages tc2-gitops from the gitops branch.
-
-Git remains the source of truth for GitOps deployment.
-No conflicting deployment ownership exists between
-Jenkins and Argo CD.
-
-## Author
-
-Samuel
+Implementation and the recorded validation tests are complete. This consolidated runbook is based on the committed implementation history and the January 2, 2027 repository audit. A clean-environment replay has not yet been performed; review account-specific settings and verify each step when recreating. Final submission, evaluation and controlled teardown are subsequent activities.
